@@ -2,7 +2,16 @@
 
 A Windows tablet driver for osu! with a native C++ input engine and a separate desktop UI.
 
-Download the Windows x64 ZIP from **Releases** · [Руководство на русском](README.txt) · [Quiet filter](README-quiet.txt)
+[Download for Windows x64](https://github.com/morgunosu/nib/releases/latest) · [Screenshots](#screenshots) · [Руководство на русском](README.txt) · [Quiet filter](README-quiet.txt)
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/area-light.png">
+  <img src="docs/screenshots/area-dark.png" alt="Tablet heatmap and display mapping with the suggested area outlined in gold">
+</picture>
+
+The cyan region shows which pen movements count toward the suggested position. Grey marks are excluded. View the [dark theme](docs/screenshots/area-dark.png) or [light theme](docs/screenshots/area-light.png).
+
+## Getting started
 
 Extract the release ZIP, close other tablet drivers and run `nib.exe`. Select your display and tablet area, then save your profile. Closing the window keeps nib in the system tray. The executable is unsigned.
 
@@ -14,6 +23,21 @@ Extract the release ZIP, close other tablet drivers and run `nib.exe`. Select yo
 - **Lab** — step through a possible note lock in slow motion with the cursor, key presses and object numbers visible.
 
 Replay analysis estimates causes using the replay and beatmap. It can differ from the game's judgements, especially on sliders and with custom mods. The driver includes 364 tablet configurations. Hardware testing has been limited to the Wacom CTL-472.
+
+## Screenshots
+
+These screenshots use simulated pen movements and sample scores. Select an image for the full-size view.
+
+### Filter replay
+
+Compare the same stroke with raw input in grey, the active profile in green and smoothing alone in orange.
+
+[![Filter replay comparing three pen paths](docs/screenshots/filter-replay.png)](docs/screenshots/filter-replay.png)
+
+| Score trends | Daily scores |
+| --- | --- |
+| [![Daily accuracy and seven-day trend](docs/screenshots/score-trends.png)](docs/screenshots/score-trends.png) | [![Session summary and individual attempts](docs/screenshots/daily-scores.png)](docs/screenshots/daily-scores.png) |
+| Compare daily accuracy with the seven-day trend. | Pick a day to see attempts, misses and combo. |
 
 ## Data
 
