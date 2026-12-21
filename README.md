@@ -26,7 +26,26 @@ Replay analysis estimates causes using the replay and beatmap. It can differ fro
 
 ## Screenshots
 
-These screenshots use simulated pen movements and sample scores. Select an image for the full-size view.
+These screenshots use simulated pen movements, a synthetic replay and sample scores. Select an image for the full-size view.
+
+### Replay analysis · misses and note locks
+
+At **0:55.320**, the player tapped on time but stopped 12.5 osu! pixels short of circle **#241**. Select a marker on the timeline to inspect the cursor position at the tap.
+
+[![Miss timeline and cursor falling short of circle 241](docs/screenshots/replay-miss.png)](docs/screenshots/replay-miss.png)
+
+Select **watch chain** to follow the next four taps at 0.25× speed. On **#243**, the cursor is inside the circle and K1 is down, but **#242** may still be blocking the hit.
+
+[![Slow-motion note lock playback with numbered circles, cursor trail, key presses and the chain from 241 to 245](docs/screenshots/notelock-chain.png)](docs/screenshots/notelock-chain.png)
+
+<details>
+<summary>Inspect the last miss in the chain</summary>
+
+On **#245**, nib points to **#244** as the possible blocker and links back to **#241** as the first miss.
+
+[![Tap on circle 245 with circle 244 still open](docs/screenshots/replay-notelock.png)](docs/screenshots/replay-notelock.png)
+
+</details>
 
 ### Filter replay
 
