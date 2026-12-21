@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+core/build/
+dist/
+.idea/
+.vs/
+*.user
+__pycache__/

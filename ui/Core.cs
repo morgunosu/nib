@@ -1,0 +1,531 @@
+using System.Globalization;
+using System.IO.Pipes;
+using System.Text;
+using Avalonia.Threading;
+
+namespace Nib;
+
+public enum Level { Info, Warning, Error }
+
+/// <summary>
+/// Client for nib core (\\.\pipe\nib-core). Lines are parsed on the reader thread; every event is raised on the UI thread.
+/// Lives as long as nib does (window open or only the tray icon). The core is its own process: closing nib leaves
+/// it running, so the pen keeps working while you play.
+/// </summary>
+public sealed class Core
+{
+    public static Core I { get; } = new();
+
+    private NamedPipeClientStream? pipe;
+    private StreamWriter? writer;
+    private readonly SemaphoreSlim writeLock = new(1, 1);
+    private readonly DispatcherTimer sendTimer, journalTimer;
+    private bool wantDebug, previewing;
+
+    private Core()
+    {
+        sendTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+        sendTimer.Tick += async (_, _) =>
+        {
+            sendTimer.Stop();
+            await SendProfile();
+        };
+        journalTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+        journalTimer.Tick += (_, _) => NoteProfile();
+        journalTimer.Start();
+    }
+
+    /// <summary>
+    /// Tells the profile journal which profile drives the pen now (the stats page: which setup each osu! play was made
+    /// with). Every minute while connected and on every change; a lab preview or a lost core / tablet pauses it.
+    /// </summary>
+    private void NoteProfile()
+    {
+        try
+        {
+            if (Connected && Tablet != null && Profile != null && !previewing)
+                ProfileJournal.Note(Profile.ToText(Tablet.Name), Tablet.Name, DateTime.UtcNow);
+            else
+                ProfileJournal.Pause(DateTime.UtcNow);
+        }
+        catch (Exception) { /* the journal never gets in the driver's way */ }
+    }
+
+    public bool Connected { get; private set; }
+    /// <summary>The user stopped the core (tray / debug page): do not start it again until asked.</summary>
+    public bool UserStopped { get; private set; }
+    public IReadOnlyList<string> LogLines => logLines;
+    private readonly List<string> logLines = [];
+    public string CoreVersion { get; private set; } = "";
+    public TabletInfo? Tablet { get; private set; }
+    public ScreenInfo Screen { get; private set; } = new(0, 0, 1920, 1080, [new Monitor(0, 0, 1920, 1080, true)]);
+    public Profile? Profile { get; private set; }
+    public bool ProfileSaved { get; private set; }
+    public IReadOnlyList<string> Conflicts { get; private set; } = [];
+    public bool Dirty { get; private set; }
+    /// <summary>Last measured interval between tablet reports (ms), for turning report counts into time.</summary>
+    public double ReportMs { get; private set; } = 7.5;
+
+    public event Action? ConnectionChanged;
+    public event Action? TabletChanged;
+    public event Action? ProfileReplaced;
+    public event Action? ScreenChanged;
+    public event Action? ConflictsChanged;
+    public event Action? DirtyChanged;
+    public event Action<StatsInfo>? Stats;
+    public event Action<PenInfo>? Pen;
+    public event Action<NoiseInfo>? Noise;
+    public event Action<HeatInfo>? Heat;
+    public event Action<int[]>? HeatPatch;
+    public event Action<string>? Log;
+    public event Action<string, Level>? Status;
+
+    public void Say(string text, Level level = Level.Info) => Status?.Invoke(text, level);
+
+    private static void Ui(Action a) => Dispatcher.UIThread.Post(a);
+
+    // ------------------------------------------------------------------------------------------ connection
+
+    private bool running;
+    private readonly SemaphoreSlim startRequest = new(0, 1);  // a stopped core waits here, no polling
+
+    public async Task Run()
+    {
+        if (running) return;
+        running = true;
+        if (Program.SelfTest && Environment.GetEnvironmentVariable("NIB_SNAP_OFFLINE") == "1")
+        {
+            // No live pipe, profile, extraction or device. For UI and play-window tests only.
+            CoreVersion = Version.Number + " " + Version.Codename;
+            Connected = ProfileSaved = true;
+            Tablet = new("056a", "037a", 152, 95, 15200, 9500, 2047, 2, 0, true, "Wacom CTL-472");
+            Screen = new(0, 0, 2560, 1440, [new Monitor(0, 0, 2560, 1440, true)]);
+            Profile = new Profile
+            {
+                Tablet = new Area { W = 152, H = 95, X = 76, Y = 47.5, Rot = 180 },
+                Display = new Area { W = 2560, H = 1440, X = 1280, Y = 720 },
+                QuietOn = true, QuietAuto = true, Lock = false
+            };
+            if (Environment.GetEnvironmentVariable("NIB_SNAP_AREA") == "1")
+            {
+                Screen = new(0, 0, 3640, 1920, [new Monitor(1080, 480, 2560, 1440, true), new Monitor(0, 0, 1080, 1920, false)]);
+                Profile.Display = new Area { W = 1920, H = 1080, X = 960, Y = 540 };
+                Profile.Tablet = new Area { W = 80, H = 45, X = 76, Y = 47.5, Rot = 0 };
+                Profile.Lock = Profile.Limit = true;
+            }
+            ReportMs = 1.0;
+            return;
+        }
+        // older nib's core (nibd.exe) out of the way, this build's core unpacked: off the ui thread, it can take a second
+        await Task.Run(() =>
+        {
+            try { CoreHost.RetireLegacy(); } catch (Exception) { }
+            try { CoreHost.Prepare(); } catch (Exception e) { Ui(() => Say($"could not unpack the core: {e.Message}", Level.Error)); }
+        });
+        while (true)
+        {
+            if (!CoreHost.IsRunning)
+            {
+                if (UserStopped)
+                {
+                    await startRequest.WaitAsync();
+                    continue;
+                }
+                bool started;
+                try { started = await Task.Run(CoreHost.Start); }
+                catch (Exception e) { Say($"could not start the core: {e.Message}", Level.Error); started = false; }
+                if (!started)
+                {
+                    Say("this nib.exe carries no core (development build without core/build/nib-core.exe)", Level.Error);
+                    await Task.Delay(3000);
+                    continue;
+                }
+            }
+            try
+            {
+                var p = new NamedPipeClientStream(".", "nib-core", PipeDirection.InOut, PipeOptions.Asynchronous);
+                await p.ConnectAsync(3000);
+                pipe = p;
+                writer = new StreamWriter(p, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+                logLines.Clear();
+                Connected = true;
+                ConnectionChanged?.Invoke();
+                // no "hello": the core pushes its whole state on connect by itself (asking again sent it twice)
+                if (wantDebug) await Send("debug on");
+                await ReadLoop(p);
+            }
+            catch (Exception e) when (e is IOException or TimeoutException or ObjectDisposedException)
+            {
+            }
+            Connected = false;
+            heatRequests.Cancel();
+            previewing = false;
+            pipe = null;
+            writer = null;
+            Tablet = null;
+            ConnectionChanged?.Invoke();
+            TabletChanged?.Invoke();
+            NoteProfile();
+            if (UserStopped) Say("core stopped: the pen is back to windows' own handling", Level.Warning);
+            else Say("core disconnected, reconnecting", Level.Warning);
+            await Task.Delay(UserStopped ? 200 : 800);
+        }
+    }
+
+    /// <summary>Stops the core (it saves what it learned first) and keeps it stopped.</summary>
+    public async Task StopCore()
+    {
+        UserStopped = true;
+        ConnectionChanged?.Invoke();
+        await Send("quit");
+        await Task.Run(() => CoreHost.Kill(TimeSpan.FromSeconds(3)));
+    }
+
+    public void StartCore()
+    {
+        UserStopped = false;
+        ConnectionChanged?.Invoke();
+        Say("starting the core");
+        if (startRequest.CurrentCount == 0) startRequest.Release();  // the connection loop starts it
+    }
+
+    private async Task ReadLoop(NamedPipeClientStream p)
+    {
+        using var reader = new StreamReader(p, Encoding.UTF8);
+        List<string>? block = null;
+        string blockKind = "";
+        // off the ui thread: a busy ui (a page being built) must not stop the pipe being read; every event below goes
+        // to the ui thread through Ui(), in order
+        while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
+        {
+            // one line it cannot read (a newer core's format, a cut block) is skipped: a parse error escaping here would
+            // end Run(), which nobody awaits, and nib would never reconnect to the core again
+            try { HandleLine(line, ref block, ref blockKind); }
+            catch (Exception e) when (e is FormatException or OverflowException or IndexOutOfRangeException or ArgumentException)
+            {
+                block = null;
+                Ui(() => Log?.Invoke($"ui: skipped a line from the core it could not read ({e.GetType().Name})"));
+            }
+        }
+    }
+
+    private void HandleLine(string line, ref List<string>? block, ref string blockKind)
+    {
+        {
+            if (block != null)
+            {
+                if (line == blockKind + "-end")
+                {
+                    var lines = block;
+                    var kind = blockKind;
+                    block = null;
+                    if (kind == "profile") OnProfile(lines);
+                    else if (kind == "heat") OnHeat(lines);
+                    else if (kind == "trace") Ui(() => traceResult?.TrySetResult(lines));
+                    else OnScreen(lines);
+                }
+                else block.Add(line);
+                return;
+            }
+
+            var sp = line.IndexOf(' ');
+            var cmd = sp < 0 ? line : line[..sp];
+            var rest = sp < 0 ? "" : line[(sp + 1)..];
+            switch (cmd)
+            {
+                case "profile-begin":
+                    block = [rest];
+                    blockKind = "profile";
+                    break;
+                case "screen":
+                    block = [rest];
+                    blockKind = "screen";
+                    break;
+                case "trace-begin":
+                    block = [];
+                    blockKind = "trace";
+                    break;
+                case "heat-begin":
+                    block = [rest];
+                    blockKind = "heat";
+                    break;
+                case "heat-patch":
+                    var fields = rest.Split(' ');
+                    uint id = uint.Parse(fields[0]);
+                    var cells = new int[fields.Length - 1];
+                    for (int i = 0; i < cells.Length; i++) cells[i] = int.Parse(fields[i + 1]);
+                    Ui(() => { if (AcceptHeat(id)) HeatPatch?.Invoke(cells); });
+                    break;
+                case "noise":
+                    if (ParseNoise(rest) is { } n) Ui(() => Noise?.Invoke(n));
+                    break;
+                case "hello":
+                    Ui(() =>
+                    {
+                        CoreVersion = rest.StartsWith("nib-core ", StringComparison.Ordinal) ? rest[9..] : rest;
+                        ConnectionChanged?.Invoke();
+                    });
+                    break;
+                case "tablet":
+                    OnTablet(rest);
+                    break;
+                case "conflict-none":
+                    Ui(() => { Conflicts = []; ConflictsChanged?.Invoke(); });
+                    break;
+                case "conflict":
+                    Ui(() => { Conflicts = Conflicts.Append(rest).Distinct().ToList(); ConflictsChanged?.Invoke(); });
+                    break;
+                case "stats":
+                    if (ParseStats(rest) is { } s)
+                        Ui(() =>
+                        {
+                            if (s.AvgMs > 0) ReportMs = s.AvgMs;
+                            Stats?.Invoke(s);
+                        });
+                    break;
+                case "pen":
+                    if (ParsePen(rest) is { } pen) Ui(() => Pen?.Invoke(pen));
+                    break;
+                case "log":
+                    Ui(() =>
+                    {
+                        logLines.Add(rest);
+                        if (logLines.Count > 600) logLines.RemoveAt(0);
+                        Log?.Invoke(rest);
+                    });
+                    break;
+                case "warn":
+                    Ui(() => Say(rest, Level.Warning));
+                    break;
+                case "err":
+                    Ui(() => Say(rest, Level.Error));
+                    break;
+                case "ok":
+                    if (rest == "save") Ui(() => { ProfileSaved = true; SetDirty(false); Say("saved"); });
+                    break;
+            }
+        }
+    }
+
+    private static double D(string s) => double.Parse(s, CultureInfo.InvariantCulture);
+
+    private void OnTablet(string rest)
+    {
+        TabletInfo? t = null;
+        var a = rest.Split(' ', 11);
+        if (a.Length == 11)
+            t = new TabletInfo(a[0], a[1], D(a[2]), D(a[3]), D(a[4]), D(a[5]), D(a[6]), int.Parse(a[7]), int.Parse(a[8]), a[9] == "1", a[10]);
+        Ui(() =>
+        {
+            Tablet = t;
+            if (t == null) Profile = null;
+            TabletChanged?.Invoke();
+            NoteProfile();
+        });
+    }
+
+    private void OnScreen(List<string> lines)
+    {
+        var h = lines[0].Split(' ').Select(int.Parse).ToArray();
+        var mons = lines.Skip(1).Where(l => l.StartsWith("monitor ")).Select(l =>
+        {
+            var m = l[8..].Split(' ').Select(int.Parse).ToArray();
+            return new Monitor(m[0], m[1], m[2], m[3], m[4] == 1);
+        }).ToList();
+        var s = new ScreenInfo(h[0], h[1], h[2], h[3], mons);
+        Ui(() => { Screen = s; ScreenChanged?.Invoke(); });
+    }
+
+    private void OnProfile(List<string> lines)
+    {
+        var saved = lines[0] == "saved";
+        var p = Profile.Parse(string.Join('\n', lines.Skip(1)));
+        Ui(() =>
+        {
+            Profile = p;
+            ProfileSaved = saved;
+            SetDirty(false);
+            ProfileReplaced?.Invoke();
+            NoteProfile();
+        });
+    }
+
+    private static StatsInfo? ParseStats(string s)
+    {
+        var a = s.Split(' ');
+        if (a.Length < 8) return null;
+        return new StatsInfo(D(a[0]), D(a[1]), D(a[2]), D(a[3]), D(a[4]), D(a[5]), D(a[6]), long.Parse(a[7]),
+                             a.Length > 8 ? D(a[8]) : 0, a.Length > 9 ? D(a[9]) : 0, a.Length > 10 ? D(a[10]) : 0,
+                             a.Length > 11 ? D(a[11]) : 0, a.Length > 12 ? D(a[12]) : 0, a.Length > 13 ? D(a[13]) : 0,
+                             a.Length > 14 ? int.Parse(a[14]) : 0, a.Length > 15 ? int.Parse(a[15]) : 0);
+    }
+
+    private static NoiseInfo? ParseNoise(string s)
+    {
+        var a = s.Split(' ');
+        if (a.Length < 2 || (a.Length - 2) % 2 != 0) return null;
+        int bands = (a.Length - 2) / 2;
+        var n = new double[bands];
+        var sig = new double[bands];
+        for (int i = 0; i < bands; i++)
+        {
+            n[i] = D(a[2 + i * 2]);
+            sig[i] = D(a[3 + i * 2]);
+        }
+        return new NoiseInfo(int.Parse(a[0]), int.Parse(a[1]), n, sig);
+    }
+
+    private const string HeatAlphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
+
+    private void OnHeat(List<string> lines)
+    {
+        var h = lines[0].Split(' ');
+        int cols = int.Parse(h[0]), rows = int.Parse(h[1]);
+        long total = long.Parse(h[3]);
+        uint id = h.Length > 4 ? uint.Parse(h[4]) : 0;
+        var levels = new byte[cols * rows];
+        for (int r = 0; r < rows && r + 1 < lines.Count; r++)
+        {
+            var row = lines[r + 1];
+            for (int c = 0; c < cols && c < row.Length; c++)
+                levels[r * cols + c] = (byte)Math.Max(0, HeatAlphabet.IndexOf(row[c]));
+        }
+        long[] Sums(string prefix) => lines.FirstOrDefault(l => l.StartsWith(prefix + " "))?[(prefix.Length + 1)..]
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(long.Parse).ToArray() ?? [];
+        var trail = lines.Where(l => l.StartsWith("trail ")).Select(l =>
+        {
+            var t = l.Split(' ');
+            return (D(t[1]), D(t[2]), int.Parse(t[3]));
+        }).ToList();
+        var info = new HeatInfo(cols, rows, total, levels, Sums("colsum"), Sums("rowsum"), trail, long.Parse(h[2]),
+            Sums("active-ms").FirstOrDefault(-1L));
+        Ui(() => { if (AcceptHeat(id)) Heat?.Invoke(info); });
+    }
+
+    private static PenInfo? ParsePen(string s)
+    {
+        // pen <inrange> <x> <y> <pressure> <buttons> <eraser> <hover> <aux-hex> <rawhex>
+        var a = s.Split(' ');
+        if (a.Length < 9) return null;
+        return new PenInfo(a[0] == "1", int.Parse(a[1]), int.Parse(a[2]), int.Parse(a[3]), int.Parse(a[4]), a[5] == "1", int.Parse(a[6]),
+                           uint.Parse(a[7], NumberStyles.HexNumber, CultureInfo.InvariantCulture), a[8]);
+    }
+
+    // ------------------------------------------------------------------------------------------ commands
+
+    private async Task Send(string text)
+    {
+        if (writer == null) return;
+        await writeLock.WaitAsync();
+        try
+        {
+            // read again after the wait: the connection may have dropped meanwhile
+            if (writer is { } w) await w.WriteLineAsync(text);
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException) { }  // the pipe closed in between: the loop reconnects
+        finally { writeLock.Release(); }
+    }
+
+    /// <summary>Call after editing <see cref="Profile"/>. Pushed to the core 120 ms later, live.</summary>
+    public void Changed()
+    {
+        SetDirty(true);
+        sendTimer.Stop();
+        sendTimer.Start();
+    }
+
+    /// <summary>Several fields changed at once (preset, import, quick setup): pages rebuild from the model.</summary>
+    public void Replaced()
+    {
+        Changed();
+        ProfileReplaced?.Invoke();
+    }
+
+    public void Use(Profile p)
+    {
+        Profile = p;
+        Replaced();
+    }
+
+    private void SetDirty(bool v)
+    {
+        if (Dirty == v) return;
+        Dirty = v;
+        DirtyChanged?.Invoke();
+    }
+
+    private async Task SendProfile()
+    {
+        if (Profile == null || Tablet == null) return;
+        await Send("profile-begin\n" + Profile.ToText(Tablet.Name) + "profile-end");
+        previewing = false;
+        NoteProfile();
+    }
+
+    public async Task Save()
+    {
+        sendTimer.Stop();
+        await SendProfile();
+        await Send("save");
+    }
+
+    public Task Reload() => Send("reload");
+    private readonly HeatRequests heatRequests = new();
+
+    private bool AcceptHeat(uint id)
+    {
+        if (!heatRequests.Accept(id)) return false;
+        if (heatRequests.Queued) _ = RequestHeat(incremental: true);
+        return true;
+    }
+
+    public Task RequestHeat(bool incremental = false, bool reset = false)
+    {
+        if (writer == null) return Task.CompletedTask;
+        var request = heatRequests.Next(Environment.TickCount64, incremental, reset);
+        return request == null ? Task.CompletedTask : Send(request);
+    }
+    private TaskCompletionSource<List<string>>? traceResult;
+    public async Task<List<string>> RecordPen()
+    {
+        if (traceResult != null) throw new InvalidOperationException("already recording");
+        traceResult = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            await Send("trace-start");
+            await Task.Delay(4050);
+            await Send("trace-read");
+            return await traceResult.Task.WaitAsync(TimeSpan.FromSeconds(4));
+        }
+        finally { traceResult = null; }
+    }
+
+    public Task ResetNoise() => Send("noise-reset");
+
+    /// <summary>Apply a profile in the core without touching the edited one (area lab rounds).</summary>
+    public Task Preview(Profile p)
+    {
+        if (Tablet == null) return Task.CompletedTask;
+        sendTimer.Stop();
+        previewing = true;
+        NoteProfile();  // the lab plays with other areas: not a setup for the stats
+        return Send("preview-begin\n" + p.ToText(Tablet.Name) + "profile-end");
+    }
+
+    /// <summary>Back to the profile being edited.</summary>
+    public async Task EndPreview()
+    {
+        if (!previewing) return;
+        await Send("preview-end");
+        await SendProfile();
+        previewing = false;
+    }
+    public Task Detect() { Say("looking for tablets"); return Send("detect"); }
+
+    public Task SetDebug(bool on)
+    {
+        if (wantDebug == on) return Task.CompletedTask;
+        wantDebug = on;
+        return Send(on ? "debug on" : "debug off");
+    }
+}

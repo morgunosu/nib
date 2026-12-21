@@ -1,0 +1,216 @@
+// Real report handler and output loop with no hardware, pipe or Windows input.
+#include "../src/engine.h"
+#include "../src/gameplay.h"
+#include "../src/resample.h"
+#include <memory>
+#include <cassert>
+
+static std::atomic<unsigned> moves{};
+static bool reject = false;
+static UINT capture(UINT n, INPUT* p, int) {
+    if (reject) return 0;
+    if (n && (p->mi.dwFlags & MOUSEEVENTF_MOVE)) moves++;
+    return n;
+}
+#define SendInput capture
+#include "../src/output.cpp"
+#undef SendInput
+
+namespace nib {
+struct EngineTest {
+    static void run() {
+        Output guard;
+        guard.set_screen(1920,1080);
+        assert(!guard.move(NAN, 0) && !guard.move(0, INFINITY) && !guard.move(1e100, 1));
+        Devocub dc;
+        dc.configure(0,1000,2.5f,1,-0.5f,0,false,0,0,0,0);
+        float dx,dy;
+        dc.consume(1,2); dc.tick(dx,dy);
+        dc.consume(1.1f,2); dc.tick(dx,dy);
+        assert(std::isfinite(dx) && dy==2);
+        dc.consume(9,2); dc.tick(dx,dy);
+        assert(dx==9 && dy==2);
+        Motion m;
+        m.step(0.5f, 0, 1, 1);
+        assert(m.trust == 0);
+        m.step(0.5f, 0, 1, 1);
+        assert(m.lead(0.4f, 1, 1) == 0.4f && m.lead(30, 1, 1) == 0.5f && !m.lead(1, 1, 0));
+        m.step(-0.5f, 0, 1, 1);
+        assert(!m.trust);
+        m.step(-0.01f, 0, 1, 1);
+        assert(!m.trust);
+        m.step(20, 0, 1, 1);
+        m.step(20, 0, 1, 1);
+        assert(m.lead(5, 1, 1) * m.vx <= 1.00001f);
+        m.step(1, 0, 0, 1);
+        assert(!m.trust && !m.vx);
+
+        auto ptr = std::make_unique<Engine>();
+        auto& e = *ptr;
+        for (size_t i = 0; i < kTabletCount; ++i)
+            if (std::string_view(kTablets[i].name) == "Wacom CTL-472") e.spec_ = &kTablets[i];
+        assert(e.spec_ && e.spec_->ids[0].parser == ParserId::Intuos);
+        e.id_ = e.spec_->ids;
+        e.screen_.vw = 1920;
+        e.screen_.vh = 1080;
+        Profile p;
+        p.tablet = {152, 95, 76, 47.5, 180};
+        p.display = {1920, 1080, 960, 540, 0};
+        e.set_profile(p);
+        e.set_debug(true);
+        auto report = [&](unsigned x, bool away = false, int64_t time = qpc()) {
+            uint8_t b[10] = {2, uint8_t(away ? 0x80 : 0xc0), uint8_t(x), uint8_t(x >> 8), 0x8e, 0x12};
+            e.process(b, 10, time);
+        };
+        e.capture_start();
+        const auto captureTime = qpc();
+        for (int i = 0; i < 100; ++i)
+            e.sample(captureTime + i * qpf() / 700, 70 + (i % 2) * .01, 45, 1);
+        const auto trace = e.capture_result();
+        assert(trace.starts_with("trace-begin\n") && trace.ends_with("\ntrace-end"));
+        assert(std::count(trace.begin(), trace.end(), '\n') == 101);
+        assert(trace.find("nan") == std::string::npos);
+        const auto row = split_ws(trace.substr(12, trace.find('\n',12)-12));
+        assert(row.size() == 15 && row[1] == row[13] && row[2] == row[14]);
+        auto filtered = p;
+        filtered.dcOn = true;
+        e.set_profile(filtered);
+        e.capture_start();
+        auto t0 = qpc();
+        e.sample(t0,10,10,1);
+        e.sample(t0 + qpf()/1000,20,10,1);
+        e.sample(t0 + qpf()/10,40,10,1);
+        auto replay = e.capture_result();
+        std::replace(replay.begin(), replay.end(), '\n', ' ');
+        auto fields = split_ws(replay);
+        assert(fields.size() == 47 && std::stod(fields[29]) > 10 && std::stod(fields[29]) < 20);
+        assert(std::stod(fields[44]) == 40);
+        e.set_profile(p);
+        assert(e.capture_result() == "trace-begin\ntrace-end");
+        reject = true;
+        report(7600);
+        reject = false;
+        report(7600);
+        report(7600);
+        report(7650);
+        auto s = e.stats();
+        PenSnap pen;
+        assert(e.pen(pen) && pen.rawLen == 10 && pen.r.pen && pen.r.x == 7650);
+        assert(s.measured == 4 && s.sent == 2 && moves == 2 && s.send50 <= s.send95 && s.send95 <= s.send99);
+        Profile test = p;
+        test.rsOn = test.rsImmediate = true;
+        test.rsHz = 2000;
+        test.tablet.w = 85;
+        e.preview(test);
+        assert(e.profile().tablet.w == 152);
+        std::thread t([&] { e.async_run(); });
+        for (int i = 0; i < 12; ++i) {
+            const auto start = moves.load();
+            report(7650);
+            for (int j = 0; j < 200 && moves == start; j++) Sleep(1);
+            assert(moves == start + 1);
+            report(0, true);
+        }
+        Sleep(60);
+        auto ticks = e.outTicks_.load();
+        Sleep(40);
+        assert(ticks == e.outTicks_ && e.live_.tablet.w == 85);
+        SetEvent(e.stopEv_);
+        t.join();
+        s = e.stats();
+        assert(s.sent == 12 && s.measured == 12);
+        e.preview(std::nullopt);
+        report(7650);
+        assert(!e.live_.rsOn && e.live_.tablet.w == 152 && e.stats().sent == 1);
+        e.set_debug(false);
+        report(7700);
+        assert(!e.stats().measured);
+
+        // A reset has to be visible before another report arrives. Make sure
+        // neither the old trail nor its last unfinished interval can come back.
+        e.dev_.store(e.spec_);
+        Engine::HeatView view;
+        LazerScreen screen;
+        screen.line("OsuScreenStack#647(depth:6) entered SoloPlayer#595");
+        assert(screen.active);
+        screen.line("OsuScreenStack#647(depth:6) suspended SoloPlayer#595 (waiting on SoloResultsScreenV2#711)");
+        assert(!screen.active);
+        screen.line("OsuScreenStack#647(depth:6) entered ReplayPlayer#411");
+        assert(!screen.active);
+        screen.line("OsuScreenStack#647(depth:7) suspended MultiplayerPlayerLoader#474 (waiting on ScreenGameplay#246)");
+        screen.line("OsuScreenStack#647(depth:8) entered ScreenGameplay#246");
+        assert(screen.active);
+        screen.line("OsuScreenStack#647(depth:7) exit from ScreenGameplay#246");
+        assert(!screen.active);
+        assert(map_title(L"osu!  - Artist - Title [Insane]") && map_title(L"osu! - Song [Hard]"));
+        assert(!map_title(L"osu!") && !map_title(L"osu! - Song") && !map_title(L"other [Hard]"));
+        report(7700);
+        assert(e.heat_block(view).starts_with("heat-begin 152 95 0 0\n") && !e.trailN_);
+        e.set_playing(true);
+        report(7750);
+        e.trailTicks_ = 11 * qpf();
+        report(7800);
+        report(0, true);
+        assert(e.heat_block(view, 1).find("\ntrail ") != std::string::npos);
+        e.reset_heat();
+        assert(e.heat_block(view, 2, 1) == "heat-begin 0 0 0 0 2\nheat-end");
+        e.reset_heat();
+        assert(e.heat_block(view) == "heat-begin 0 0 0 0\nheat-end");
+        report(4250);
+        auto first = e.heat_block(view, 3, 2);
+        assert(first.starts_with("heat-begin 152 95 1 1 3\n") && first.find("\ntrail ") == std::string::npos);
+        assert(e.trailN_ == 1 && view.cells[47 * 152 + 42] == 1);
+        e.set_playing(false);
+        Engine::HeatView idle;
+        report(4250);
+        report(4400);
+        assert(e.trailN_ == 1 && e.heat_block(idle).starts_with("heat-begin 152 95 1 1\n"));
+        e.set_playing(true);
+        report(4350);
+        report(4550);
+        auto cell = [](int x) { return std::to_string((47 * 152 + x) * 64 + 63); };
+        assert(e.heat_block(view, 4, 3) == "heat-patch 4 " + cell(43) + " " + cell(45));
+        assert(e.heat_block(view, 5, 4) == "heat-patch 5");
+        assert(e.heat_block(view, 6, 4).starts_with("heat-begin 152 95 1 3 6\n"));
+        report(4550);
+        assert(e.heat_block(view, 7, 6).starts_with("heat-begin 152 95 2 4 7\n"));
+        e.set_playing(false);
+        e.reset_heat();
+        report(0, true);
+        assert(e.heat_block(view).starts_with("heat-begin 152 95 0 0\n"));
+        const auto start = qpc();
+        e.set_playing(true);
+        for (int i = 0; i <= 1000; ++i) report(4250, false, start + i * qpf() / 1000);
+        e.set_playing(false);
+        report(4600, false, start + 2 * qpf());
+        e.set_playing(true);
+        report(4250, false, start + 2 * qpf() + qpf() / 1000);
+        report(4250, false, start + 4 * qpf());
+        assert(e.heat_block(view).find("\nactive-ms 1000\n") != std::string::npos);
+        assert(e.trailTicks_ == qpf() && e.trailN_ == 1003);
+        e.reset_heat();
+        report(0, true, start + 5 * qpf());
+        assert(e.heat_block(view).find("\nactive-ms 0\n") != std::string::npos);
+        p.smoothOn = p.radialOn = p.rfOn = true;
+        p.smoothMs = 30;
+        p.radialMm = 2;
+        p.rfOuter = 2;
+        e.set_profile(p);
+        auto base = start + 6 * qpf();
+        report(3500, false, base);
+        report(4200, false, base + qpf()/1000);
+        assert(e.filt_.fx < 42);
+        report(6200, false, base + 41*qpf()/1000);
+        assert(std::abs(e.filt_.rx-62) < 1e-5 && std::abs(e.rf_.cx-62) < 1e-5);
+        report(0, true, base + 42*qpf()/1000);
+        report(7000, false, base + 43*qpf()/1000);
+        assert(std::abs(e.rf_.cx-70) < 1e-5);
+        std::puts("filters   pen return after a silent pause and explicit lift: PASS");
+        std::puts("heat      osu! gameplay gate, 1 kHz active time, idle reset, repeated reset, first report, changed cells, missed reply, peak and drift: PASS");
+    }
+};
+}
+int main() {
+    nib::EngineTest::run();
+    std::puts("resample  prediction limits, first-send latency, 12 returns, idle, preview restore: PASS");
+}

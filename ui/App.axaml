@@ -1,0 +1,150 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Nib.App"
+             RequestedThemeVariant="Dark">
+
+  <!--
+    tty palette. Palette also supplies the white and blue variant.
+    no rounded corners, no hairlines: every border is 2px or absent.
+  -->
+  <Application.Resources>
+    <ResourceDictionary>
+      <FontFamily x:Key="Mono">avares://nib/Assets#DejaVu Sans Mono</FontFamily>
+
+      <SolidColorBrush x:Key="Strong" Color="#ffffff" />
+      <SolidColorBrush x:Key="AccHover" Color="#a8e080" />
+      <SolidColorBrush x:Key="Danger" Color="#d75f5f" />
+      <SolidColorBrush x:Key="Bg" Color="#000000" />
+      <SolidColorBrush x:Key="Bg1" Color="#0e0e0e" />
+      <SolidColorBrush x:Key="Bg2" Color="#1c1c1c" />
+      <SolidColorBrush x:Key="Fg" Color="#c6c6c6" />
+      <SolidColorBrush x:Key="Dim" Color="#929292" />
+      <SolidColorBrush x:Key="Acc" Color="#87d75f" />
+
+      <CornerRadius x:Key="ControlCornerRadius">0</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
+      <Thickness x:Key="TextControlBorderThemeThickness">2</Thickness>
+      <Thickness x:Key="TextControlBorderThemeThicknessFocused">2</Thickness>
+      <Thickness x:Key="ComboBoxBorderThemeThickness">2</Thickness>
+      <Thickness x:Key="ButtonBorderThemeThickness">0</Thickness>
+      <Thickness x:Key="CheckBoxBorderThemeThickness">2</Thickness>
+
+      <SolidColorBrush x:Key="ButtonBackground" Color="#1c1c1c" />
+      <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#303030" />
+      <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#87d75f" />
+      <SolidColorBrush x:Key="ButtonForeground" Color="#c6c6c6" />
+      <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#ffffff" />
+      <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#000000" />
+
+      <SolidColorBrush x:Key="TextControlBackground" Color="#0e0e0e" />
+      <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#141414" />
+      <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#000000" />
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="#303030" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#4e4e4e" />
+      <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#87d75f" />
+      <SolidColorBrush x:Key="TextControlForeground" Color="#c6c6c6" />
+      <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#ffffff" />
+      <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#87d75f" />
+
+      <SolidColorBrush x:Key="ComboBoxBackground" Color="#0e0e0e" />
+      <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#141414" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#303030" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#4e4e4e" />
+      <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#0e0e0e" />
+      <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#87d75f" />
+      <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#303030" />
+      <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#1c1c1c" />
+      <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#303030" />
+
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#87d75f" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#a8e080" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#87d75f" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#4e4e4e" />
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#000000" />
+
+      <SolidColorBrush x:Key="SliderTrackFill" Color="#303030" />
+      <SolidColorBrush x:Key="SliderTrackValueFill" Color="#87d75f" />
+      <SolidColorBrush x:Key="SliderThumbBackground" Color="#c6c6c6" />
+
+      <SolidColorBrush x:Key="ListBoxItemBackgroundPointerOver" Color="#1c1c1c" />
+      <SolidColorBrush x:Key="ListBoxItemBackgroundSelected" Color="#303030" />
+      <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPointerOver" Color="#3a3a3a" />
+
+      <SolidColorBrush x:Key="ScrollBarThumbFill" Color="#4e4e4e" />
+      <SolidColorBrush x:Key="ToolTipBackground" Color="#1c1c1c" />
+      <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#87d75f" />
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+
+    <Style Selector=":is(TemplatedControl)">
+      <Setter Property="FontFamily" Value="{StaticResource Mono}" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource Mono}" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Foreground" Value="{StaticResource Fg}" />
+    </Style>
+    <Style Selector="Window">
+      <Setter Property="Background" Value="{StaticResource Bg}" />
+    </Style>
+
+    <Style Selector="Button">
+      <Setter Property="Padding" Value="10,5" />
+      <Setter Property="MinHeight" Value="28" />
+    </Style>
+    <!-- tab / toggle button: inverted when active, like a tmux window list -->
+    <Style Selector="Button.tab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource Dim}" />
+      <Setter Property="Padding" Value="12,6" />
+    </Style>
+    <Style Selector="Button.tab.on">
+      <Setter Property="Background" Value="{StaticResource Acc}" />
+      <Setter Property="Foreground" Value="{StaticResource Bg}" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Button.tab.on:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Acc}" />
+      <Setter Property="Foreground" Value="{StaticResource Bg}" />
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{StaticResource Acc}" />
+      <Setter Property="Foreground" Value="{StaticResource Bg}" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource AccHover}" />
+      <Setter Property="Foreground" Value="{StaticResource Bg}" />
+    </Style>
+    <Style Selector="Button.danger:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Danger}" />
+      <Setter Property="Foreground" Value="{StaticResource Bg}" />
+    </Style>
+
+    <Style Selector="TextBox">
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Padding" Value="6,4" />
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="MinHeight" Value="28" />
+    </Style>
+
+    <Style Selector="TextBlock.h">
+      <Setter Property="Foreground" Value="{StaticResource Acc}" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Margin" Value="0,14,0,6" />
+    </Style>
+    <Style Selector="TextBlock.dim">
+      <Setter Property="Foreground" Value="{StaticResource Dim}" />
+    </Style>
+    <Style Selector="TextBlock.big">
+      <Setter Property="FontSize" Value="64" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{StaticResource Strong}" />
+    </Style>
+  </Application.Styles>
+</Application>

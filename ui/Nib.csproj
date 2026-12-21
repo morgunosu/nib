@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <DisableFody>true</DisableFody>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>nib</AssemblyName>
+    <RootNamespace>Nib</RootNamespace>
+    <ApplicationIcon>../assets/nib.ico</ApplicationIcon>
+    <Version>0.6.0</Version>
+    <InformationalVersion>0.6.0 5b</InformationalVersion>
+    <Product>nib</Product>
+    <Description>nib - tablet driver for osu!</Description>
+    <Copyright>GPL-3.0-only</Copyright>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <!-- the lab window: win32 + ANGLE (egl) through function pointers -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>CA1822;CA1859;CA2211</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Realm" Version="20.1.0" />
+    <AvaloniaResource Include="Assets\*.ttf" />
+    <AvaloniaResource Include="..\assets\nib.ico" Link="Assets\nib.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <!-- nib ships only for Windows. The desktop metapackage also pulls in X11, D-Bus and macOS. -->
+    <PackageReference Include="Avalonia.Win32" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Skia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.HarfBuzz" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+  </ItemGroup>
+
+  <!-- Uncompressed managed assemblies can be mapped directly from the single file. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' and '$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <!-- Keep the bundled .NET 10 runtime current on older SDKs without downgrading a newer SDK. -->
+    <RuntimeFrameworkVersion Condition="'$(RuntimeFrameworkVersion)' == '' and $([MSBuild]::VersionLessThan('$(BundledNETCoreAppPackageVersion)', '10.0.16'))">10.0.16</RuntimeFrameworkVersion>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <!-- the C++ core rides inside nib.exe; at runtime it is unpacked to %LOCALAPPDATA%\nib\core and runs as its own process -->
+  <PropertyGroup>
+    <CoreBinary Condition="'$(CoreBinary)' == ''">..\core\build\nib-core.exe</CoreBinary>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(CoreBinary)" LogicalName="nib-core.exe" Condition="Exists('$(CoreBinary)')" />
+  </ItemGroup>
+
+</Project>
