@@ -2009,6 +2009,7 @@ public static class StatsService
             }
             catch (Exception e)
             {
+                SupportReport.Error("stats", e);
                 status = "the stats could not be read or kept: " + e.Message;
             }
             Dispatcher.UIThread.Post(() =>

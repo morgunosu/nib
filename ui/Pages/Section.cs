@@ -43,7 +43,11 @@ public abstract class Section : ContentControl
         // a rebuild (a switch inside the page, a reverted profile, a finished test) keeps the scroll position
         var keep = (Content as ScrollViewer)?.Offset ?? default;
         try { Content = Build(); }
-        catch (Exception e) { Content = Ui.Col(Ui.T("page failed to build", "h"), Ui.T(e.ToString(), "dim")); }
+        catch (Exception e)
+        {
+            SupportReport.Error("page " + Title, e);
+            Content = Ui.Col(Ui.T("page failed to build", "h"), Ui.T(e.ToString(), "dim"));
+        }
         if (keep.Y <= 0 || Content is not ScrollViewer sv) return;
         // the new page has no size yet: put the offset back after its first layout pass
         int passes = 0;

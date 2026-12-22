@@ -95,7 +95,10 @@ bool Output::flush() {
     // A rejected move never reached the cursor. Do not suppress the next identical target.
     // Retrying a whole batch could duplicate keys or clicks.
     const bool sent = SendInput(n_, q_, sizeof(INPUT)) == n_;
-    if (!sent) forget_position();
+    if (!sent) {
+        failedBatches.fetch_add(1, std::memory_order_relaxed);
+        forget_position();
+    }
     n_ = 0;
     return sent;
 }

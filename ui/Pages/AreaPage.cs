@@ -20,6 +20,7 @@ public sealed class AreaPage : Section
     private TabletInfo? tablet;
     private TextBlock? heatText, chain;
     private static bool showHeat = true;
+    internal static bool HeatVisible => showHeat;
     private bool focused;
     private HeatInfo? session;
     private Action? dismissFit;

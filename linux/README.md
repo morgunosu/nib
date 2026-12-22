@@ -22,7 +22,7 @@ For a Wayland session add `xorg-xwayland`. For osu! API credentials install `lib
 
 ## Command line
 
-[Download the Linux x86-64 archive](https://github.com/morgunosu/nib/releases/download/v0.6.4/nib-0.6.4-5b-linux-x86_64.tar.gz). Extract it and run `./nib-linux --list` from the extracted `nib-linux` directory. In the examples below replace `./linux/nib-linux` with `./nib-linux` when using the binary. The archive includes the source tree in `source.tar.gz`.
+[Download the Linux x86-64 archive](https://github.com/morgunosu/nib/releases/download/v0.6.5/nib-0.6.5-5b-linux-x86_64.tar.gz). Extract it and run `./nib-linux --list` from the extracted `nib-linux` directory. In the examples below replace `./linux/nib-linux` with `./nib-linux` when using the binary. The archive includes the source tree in `source.tar.gz`.
 
 ## Build and test
 

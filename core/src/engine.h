@@ -75,6 +75,7 @@ public:
 
     void set_debug(bool on) { debug_.store(on, std::memory_order_relaxed); }
     Stats stats();
+    uint64_t report_count() const { return total_.load(std::memory_order_relaxed); }
     bool pen(PenSnap& out, uint32_t* seq = nullptr) const;
 
     NoiseSnap noise() const;
@@ -90,6 +91,7 @@ public:
     std::string heat_block(HeatView& view, uint32_t id = 0, uint32_t base = 0) const;
     void set_playing(bool value) { playing_.store(value, std::memory_order_relaxed); }
     void reset_heat() { resetHeat_.store(true, std::memory_order_release); }
+    int64_t last_heat_cell() const { return resetHeat_.load() ? 0 : lastCell_.load(std::memory_order_relaxed); }
 
     void capture_start();
     void capture_stop();
@@ -177,6 +179,7 @@ private:
     std::atomic<bool> playing_{false};
     const TabletSpec* heatDevice_ = nullptr;
     std::atomic<int64_t> heatTicks_{0};
+    std::atomic<int64_t> lastCell_{0};
     int64_t trailTicks_ = 0, lastHeat_ = 0;
 
     // latest pen state for the debug view, seqlock, single writer

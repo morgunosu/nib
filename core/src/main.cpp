@@ -96,6 +96,10 @@ int main(int argc, char** argv) {
     Gameplay game;
     engine.set_playing(game.playing());
     int64_t lastGame = qpc();
+    int64_t lastDiagnostic = 0;
+    int64_t healthAt = lastGame, checkAt = 0;
+    uint64_t reports = 0, failures = 0;
+    const char* lastReason = nullptr;
     // Periodic checks: the desktop every 3 s (a resolution change must remap at once), other
     // tablet drivers every 3 s while nib's window is connected, every 15 s without it (a process snapshot costs ms).
     std::vector<std::string> conflicts;
@@ -116,8 +120,33 @@ int main(int argc, char** argv) {
             lastGame = now;
             engine.set_playing(game.playing());
         }
+        // Aggregate only on the housekeeping thread, including while in the tray.
+        if (now - checkAt >= qpf()) {
+            checkAt = now;
+            const auto failed = Output::failedBatches.load(std::memory_order_relaxed);
+            if (failed != failures && (!failures || now - healthAt >= 60 * qpf())) {
+                LOGW("input", "SendInput rejected or partially sent %llu batches (total %llu)", failed - failures, failed);
+                failures = failed;
+            }
+            const bool heartbeat = now - healthAt >= 60 * qpf();
+            if (heartbeat || game.last_reason() != lastReason) {
+                lastReason = game.last_reason();
+                LOGD("heat", "%s", game.diagnostic(engine.last_heat_cell()).c_str());
+            }
+            if (heartbeat) {
+                const auto total = engine.report_count();
+                LOGD("core", "reports %llu in %.1fs, total %llu, failed batches %llu",
+                     total - reports, ticks_to_ms(now - healthAt) / 1000, total, failed);
+                reports = total;
+                healthAt = now;
+            }
+        }
         if (ipc.connected() && ipc.debug()) {
             ipc.push_pen();
+            if (now - lastDiagnostic >= qpf()) {
+                lastDiagnostic = now;
+                ipc.send("heat-status " + game.diagnostic(engine.last_heat_cell()));
+            }
             if (now - lastStats >= qpf() / 10) {
                 lastStats = now;
                 ipc.push_stats();

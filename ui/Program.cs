@@ -56,6 +56,8 @@ internal static class Program
         // software rendering: the window is text and flat blocks. the gpu path (angle / d3d11) keeps ~75 MB more
         // in the process, also while nib only sits in the tray. NIB_RENDER=gpu switches it back for comparison.
         var gpu = Environment.GetEnvironmentVariable("NIB_RENDER") == "gpu";
+        SupportReport.Event($"start nib {Version.Number} tray={StartInTray} gpu={gpu}");
+        TaskScheduler.UnobservedTaskException += (_, e) => SupportReport.Error("unobserved task", e.Exception.GetBaseException());
         return AppBuilder.Configure<App>()
             .UseWin32()
             .UseSkia()

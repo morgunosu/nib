@@ -488,6 +488,7 @@ void Engine::process(const uint8_t* buf, int n, int64_t t) {
         trailX_ = trailY_ = 0;
         trailN_ = 0;
         lastHeat_ = trailTicks_ = 0;
+        lastCell_.store(0, std::memory_order_relaxed);
         heatTicks_.store(0, std::memory_order_relaxed);
         // Until all counters are clear, the pipe sees an empty session even with the pen away.
         resetHeat_.store(false, std::memory_order_release);
@@ -576,6 +577,7 @@ void Engine::process(const uint8_t* buf, int n, int64_t t) {
             if (const int cx = int(mx), cy = int(my); cx >= 0 && cy >= 0 && cx < kHeatW && cy < kHeatH) {
                 auto& cell = heat_[cy][cx];
                 cell.store(cell.load(std::memory_order_relaxed) + 1, std::memory_order_relaxed);
+                lastCell_.store(t, std::memory_order_relaxed);
             }
         } else lastHeat_ = 0;
 

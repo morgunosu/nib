@@ -73,11 +73,13 @@ public static class ServerService
             }
             catch (ApiException e)
             {
+                SupportReport.Event($"osu api failed {e.Status}");
                 status = e.Message;
                 failed = true;
             }
             catch (Exception e)
             {
+                SupportReport.Error("osu sync", e);
                 // anything else too (a broken osu!.db, a value the server never sent before): an exception left on
                 // this thread would take the whole of nib down, window and tray, for a background sync
                 status = "the sync failed: " + e.Message;

@@ -49,7 +49,8 @@ public sealed class LogPage : Section
         scroll = new ScrollViewer { Content = list };
         scroll.ScrollToEnd();
         var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "nib", "core.log");
-        var top = Ui.Row(Ui.B("clear", () => { skip = Core.I.LogLines.Count; Rebuild(); }), Ui.T(path, "dim"));
+        var top = Ui.Row(Ui.B("clear", () => { skip = Core.I.LogLines.Count; Rebuild(); }),
+            SupportReport.ExportButton(message => Core.I.Say(message)), Ui.T(path, "dim"));
         top.Margin = new Avalonia.Thickness(0, 0, 0, 10);
         var dock = new DockPanel();
         DockPanel.SetDock(top, Dock.Top);

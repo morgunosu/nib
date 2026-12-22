@@ -103,6 +103,7 @@ public partial class App : Application
     {
         if (quitting) return;
         quitting = true;
+        SupportReport.Event($"quit stopCore={stopCore}");
         ProfileJournal.Pause(DateTime.UtcNow);  // from here on the stats cannot know the profile
         popup?.Close();
         main?.Close();

@@ -59,6 +59,7 @@ public sealed partial class Core
     public IReadOnlyList<string> LogLines => logLines;
     private readonly List<string> logLines = [];
     public string CoreVersion { get; private set; } = "";
+    public string? HeatStatus { get; private set; }
     public TabletInfo? Tablet { get; private set; }
     public ScreenInfo Screen { get; private set; } = new(0, 0, 1920, 1080, [new Monitor(0, 0, 1920, 1080, true)]);
     public Profile? Profile { get; private set; }
@@ -82,7 +83,13 @@ public sealed partial class Core
     public event Action<string>? Log;
     public event Action<string, Level>? Status;
 
-    public void Say(string text, Level level = Level.Info) => Status?.Invoke(text, level);
+    public void Say(string text, Level level = Level.Info,
+        [System.Runtime.CompilerServices.CallerMemberName] string source = "")
+    {
+        if (level != Level.Info)
+            SupportReport.Event($"{level} {source} {text.Split(':', '\n', '\r', '\'')[0]}");
+        Status?.Invoke(text, level);
+    }
 
     private static void Ui(Action a) => Dispatcher.UIThread.Post(a);
 
@@ -163,8 +170,10 @@ public sealed partial class Core
             }
             catch (Exception e) when (e is IOException or TimeoutException or ObjectDisposedException)
             {
+                SupportReport.Error("core connection", e);
             }
             Connected = false;
+            HeatStatus = null;
             heatRequests.Cancel();
             previewing = false;
             pipe = null;
@@ -232,6 +241,7 @@ public sealed partial class Core
             try { HandleLine(line, ref block, ref blockKind); }
             catch (Exception e) when (e is FormatException or OverflowException or IndexOutOfRangeException or ArgumentException)
             {
+                SupportReport.Error("pipe parse", e);
                 block = null;
                 Ui(() => Log?.Invoke($"ui: skipped a line from the core it could not read ({e.GetType().Name})"));
             }
@@ -274,6 +284,9 @@ public sealed partial class Core
                     block = [];
                     blockKind = "trace";
                     break;
+                case "heat-status":
+                    Ui(() => HeatStatus = rest.Replace('|', '\n'));
+                    break;
                 case "heat-begin":
                     block = [rest];
                     blockKind = "heat";
@@ -292,6 +305,7 @@ public sealed partial class Core
                     Ui(() =>
                     {
                         CoreVersion = rest.StartsWith("nib-core ", StringComparison.Ordinal) ? rest[9..] : rest;
+                        SupportReport.Event("connected " + CoreVersion);
                         ConnectionChanged?.Invoke();
                     });
                     break;
@@ -309,6 +323,7 @@ public sealed partial class Core
                         Ui(() =>
                         {
                             if (s.AvgMs > 0) ReportMs = s.AvgMs;
+                            SupportReport.Observe(s);
                             Stats?.Invoke(s);
                         });
                     break;
@@ -324,12 +339,14 @@ public sealed partial class Core
                     });
                     break;
                 case "warn":
-                    Ui(() => Say(rest, Level.Warning));
+                    SupportReport.Event("core profile warning");
+                    Ui(() => Status?.Invoke(rest, Level.Warning));
                     break;
                 case "err":
                     Ui(() => Say(rest, Level.Error));
                     break;
                 case "ok":
+                    if (rest is "save" or "heat-reset" or "noise-reset" or "preview-end") SupportReport.Event(rest);
                     if (rest == "save") Ui(() => { ProfileSaved = true; SetDirty(false); Say("saved"); });
                     break;
             }
@@ -347,6 +364,7 @@ public sealed partial class Core
         Ui(() =>
         {
             Tablet = t;
+            SupportReport.Event(t == null ? "tablet unavailable" : $"tablet {t.Name} {t.Vid}:{t.Pid}");
             if (t == null) Profile = null;
             TabletChanged?.Invoke();
             NoteProfile();
@@ -451,7 +469,7 @@ public sealed partial class Core
             // read again after the wait: the connection may have dropped meanwhile
             if (writer is { } w) await w.WriteLineAsync(text);
         }
-        catch (Exception e) when (e is IOException or ObjectDisposedException) { }  // the pipe closed in between: the loop reconnects
+        catch (Exception e) when (e is IOException or ObjectDisposedException) { SupportReport.Error("pipe write", e); }
         finally { writeLock.Release(); }
     }
 
@@ -479,6 +497,7 @@ public sealed partial class Core
     private void SetDirty(bool v)
     {
         if (Dirty == v) return;
+        SupportReport.Event(v ? "profile edited" : "profile synced");
         Dirty = v;
         DirtyChanged?.Invoke();
     }

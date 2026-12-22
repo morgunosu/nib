@@ -13,7 +13,7 @@ using Nib.Pages;
 namespace Nib;
 
 /// <summary>
-///  [nib] nib 0.6.4 5b | Wacom CTL-472 [detect] 133 Hz -> 1000           core 0.5.0 4b
+///  [nib] nib 0.6.5 5b | Wacom CTL-472 [detect] 133 Hz -> 1000           core 0.5.0 4b
 ///  ! OpenTabletDriver.Daemon.exe also drives the tablet  [stop it] [no autostart]
 ///  [1 area] 2 buttons 3 filters 4 lab 5 stats 6 debug 7 presets 8 log
 ///  ...
@@ -241,6 +241,11 @@ public sealed class MainWindow : Window
         ToolTip.SetTip(theme,"switch between white / blue and black / green · saved automatically");
         DockPanel.SetDock(theme,Dock.Left);
         status.Children.Add(theme);
+        var author = Ui.B("by morgun", () => _ = new AboutWindow(this).ShowDialog(this));
+        author.Margin = new Thickness(8, 0, 0, 0);
+        ToolTip.SetTip(author, "about nib · report a bug · licenses");
+        DockPanel.SetDock(author, Dock.Left);
+        status.Children.Add(author);
         status.Children.Add(statusLabel);
 
         var root = new DockPanel { Background = Ui.Bg };
@@ -384,6 +389,18 @@ public sealed class MainWindow : Window
             bmp.Render(v);
             using var fs = File.Create(Path.Combine(dir, name));
             bmp.Save(fs, PngBitmapEncoderOptions.Default);
+        }
+
+        if (Environment.GetEnvironmentVariable("NIB_SNAP_OFFLINE") == "1" &&
+            Environment.GetEnvironmentVariable("NIB_SNAP_ABOUT") == "1")
+        {
+            var about = new AboutWindow(this);
+            _ = about.ShowDialog(this);
+            await Task.Delay(400);
+            Save(about, "about.png", about.Bounds.Width, about.Bounds.Height);
+            about.Close();
+            App.Me.Quit(stopCore:false);
+            return;
         }
 
         void Wheel(Slider slider, double delta)

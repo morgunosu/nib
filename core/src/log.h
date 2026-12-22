@@ -8,7 +8,7 @@ namespace nib {
 
 enum class Lvl { dbg, inf, wrn, err };
 
-void log_open();  // %LOCALAPPDATA%\nib\core.log, truncated per run
+void log_open();  // %LOCALAPPDATA%\nib\core.log and one rotated file
 void logf(Lvl lvl, const char* tag, const char* fmt, ...) __attribute__((format(gnu_printf, 3, 4)));  // ucrt: %zu ok
 std::vector<std::string> log_tail(size_t n);
 void log_sink(std::function<void(const std::string&)> sink);  // every new line, e.g. to the ipc client

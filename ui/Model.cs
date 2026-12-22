@@ -230,7 +230,7 @@ public sealed class Profile
 
 public static class Version
 {
-    public const string Number = "0.6.4";
+    public const string Number = "0.6.5";
     public const string Codename = "5b";
 }
 

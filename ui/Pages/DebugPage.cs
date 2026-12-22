@@ -19,6 +19,9 @@ public sealed class DebugPage : Section
     private TextBlock? percentiles;
     private TextBlock? hz, outHz, stats, pen, raw, coreInfo;
     private readonly DispatcherTimer procTimer;
+    private SelectableTextBlock? heat;
+    private HeatInfo? frame;
+    private long requested;
     private TimeSpan lastCpu;
     private DateTime lastCpuAt;
 
@@ -48,6 +51,11 @@ public sealed class DebugPage : Section
             Ui.H(OperatingSystem.IsLinux() ? "evdev read to uinput   /   p99" : "hid read to sendinput   /   p99"), delay, percentiles, stats);
         ToolTip.SetTip(delay, "last second, first successful cursor send per report. includes scheduling, excludes usb, game and display. duplicate or superseded positions may have no send.");
         left.Width = 520;
+        heat = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, FontFamily = Ui.Mono, Foreground = Ui.Fg, FontSize = 12 };
+        left.Children.Add(Ui.H(OperatingSystem.IsLinux() ? "heatmap   /   tablet activity" : "heatmap   /   last foreground check"));
+        left.Children.Add(heat);
+        left.Children.Add(Ui.T("play a map, then alt+tab here · select text and ctrl+c", "dim"));
+        if (procTimer.IsEnabled) RequestFrame();
 
         var autostart = Ui.Check("start nib at login (tray icon + core)", () => CoreHost.AutostartEnabled, on =>
         {
@@ -135,8 +143,36 @@ public sealed class DebugPage : Section
 
     public override void Poll(bool visible)
     {
-        if (visible) procTimer.Start();
-        else procTimer.Stop();
+        if (visible && !procTimer.IsEnabled) { RequestFrame(); procTimer.Start(); }
+        else if (!visible) procTimer.Stop();
+    }
+
+    private void RequestFrame()
+    {
+        frame = null;
+        if (heat != null) heat.SelectionStart = heat.SelectionEnd = 0;
+        requested = Environment.TickCount64;
+        _ = Core.I.RequestHeat();
+        UpdateHeat();
+    }
+
+    public override void OnHeat(HeatInfo info)
+    {
+        frame = info;
+        UpdateHeat();
+    }
+
+    private void UpdateHeat()
+    {
+        if (heat == null || heat.SelectionStart != heat.SelectionEnd) return;
+        var core = Core.I;
+        bool timeout = Environment.TickCount64 - requested >= 3000;
+        string status = OperatingSystem.IsLinux() ? "all pen activity � no foreground check" : core.HeatStatus ?? (timeout ? "no status from core · check core version" : "waiting for game status");
+        string result = frame is { } f ? $"received   {f.Cols} x {f.Rows}   {f.Total} samples   peak {f.Peak}" :
+            timeout ? "heatmap request timed out" : "requesting heatmap";
+        heat.Text = !core.Connected ? "core disconnected" :
+            $"core {core.CoreVersion}   tablet {(core.Tablet == null ? "missing" : "connected")}   overlay {(AreaPage.HeatVisible ? "on" : "off")}\n" +
+            status + "\n" + result;
     }
 
     public override void Detach()
@@ -148,6 +184,7 @@ public sealed class DebugPage : Section
     private void UpdateCore()
     {
         if (!Visible || coreInfo == null) return;
+        UpdateHeat();
         if (CoreHost.Info() is not { } info)
         {
             coreInfo.Text = Core.I.UserStopped ? "the core is stopped" : "the core is not running";

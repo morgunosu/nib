@@ -1,8 +1,8 @@
 # nib
 
 [![Latest release](https://img.shields.io/github/v/release/morgunosu/nib)](https://github.com/morgunosu/nib/releases/latest)
-[![Windows downloads](https://img.shields.io/github/downloads/morgunosu/nib/latest/*-win-x64.zip?label=Windows&color=2ea44f&cacheSeconds=3600)](https://github.com/morgunosu/nib/releases/download/v0.6.4/nib-0.6.4-5b-win-x64.zip)
-[![Linux downloads](https://img.shields.io/github/downloads/morgunosu/nib/latest/*-linux-x86_64.tar.gz?label=Linux&color=64748b&cacheSeconds=3600)](https://github.com/morgunosu/nib/releases/download/v0.6.4/nib-0.6.4-5b-linux-x86_64.tar.gz)
+[![Windows downloads](https://img.shields.io/github/downloads/morgunosu/nib/latest/*-win-x64.zip?label=Windows&color=2ea44f&cacheSeconds=3600)](https://github.com/morgunosu/nib/releases/download/v0.6.5/nib-0.6.5-5b-win-x64.zip)
+[![Linux downloads](https://img.shields.io/github/downloads/morgunosu/nib/latest/*-linux-x86_64.tar.gz?label=Linux&color=64748b&cacheSeconds=3600)](https://github.com/morgunosu/nib/releases/download/v0.6.5/nib-0.6.5-5b-linux-x86_64.tar.gz)
 [![All release asset downloads](https://img.shields.io/github/downloads/morgunosu/nib/total?label=asset%20downloads)](https://github.com/morgunosu/nib/releases)
 [![README views](https://hits.sh/github.com/morgunosu/nib.svg?label=README%20views&color=64748b)](https://hits.sh/github.com/morgunosu/nib/)
 [![Stars](https://img.shields.io/github/stars/morgunosu/nib?style=flat)](https://github.com/morgunosu/nib/stargazers)
@@ -10,12 +10,14 @@
 
 A tablet driver for osu! with a native C++ engine. Windows and Linux share the Avalonia desktop interface. Linux support is experimental.
 
-| Download 0.6.4 (5b) | What's included |
-|---|---|
-| [Windows x64 · ZIP](https://github.com/morgunosu/nib/releases/download/v0.6.4/nib-0.6.4-5b-win-x64.zip) | Desktop UI, tray, profiles, filters, replay analysis and statistics |
-| [Linux x86-64 · tar.gz](https://github.com/morgunosu/nib/releases/download/v0.6.4/nib-0.6.4-5b-linux-x86_64.tar.gz) | Desktop UI and CLI, profiles, filters, lab, replay analysis and statistics |
+**Troubleshooting** � Open **by morgun** or **log** and choose **save diagnostics** after reproducing a problem. Review the local ZIP before sending it to `.morgun.` on Discord. It includes device details, area, filters and recent events. Windows also records input failures and gameplay detection. Nothing is uploaded automatically.
 
-[Release notes and SHA-256](https://github.com/morgunosu/nib/releases/tag/v0.6.4) · [Linux setup](linux/README.md) · [Supported tablets](#supported-tablets) · [OpenTabletDriver comparison](#nib-vs-opentabletdriver) · [Screenshots](#screenshots) · [Руководство на русском](README.txt) · [Quiet filter](README-quiet.txt)
+| Download 0.6.5 (5b) | What's included |
+|---|---|
+| [Windows x64 · ZIP](https://github.com/morgunosu/nib/releases/download/v0.6.5/nib-0.6.5-5b-win-x64.zip) | Desktop UI, tray, profiles, filters, replay analysis and statistics |
+| [Linux x86-64 · tar.gz](https://github.com/morgunosu/nib/releases/download/v0.6.5/nib-0.6.5-5b-linux-x86_64.tar.gz) | Desktop UI and CLI, profiles, filters, lab, replay analysis and statistics |
+
+[Release notes and SHA-256](https://github.com/morgunosu/nib/releases/tag/v0.6.5) · [Linux setup](linux/README.md) · [Supported tablets](#supported-tablets) · [OpenTabletDriver comparison](#nib-vs-opentabletdriver) · [Screenshots](#screenshots) · [Руководство на русском](README.txt) · [Quiet filter](README-quiet.txt)
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/area-light.png">
@@ -35,7 +37,7 @@ Extract the release ZIP, close other tablet drivers and run `nib.exe`. Select yo
 Built on Ubuntu 24.04 x86-64. See [Arch Linux dependencies](linux/README.md#arch-linux-x86-64) for the same archive. From the download directory, run
 
 ```sh
-tar -xzf nib-0.6.4-5b-linux-x86_64.tar.gz
+tar -xzf nib-0.6.5-5b-linux-x86_64.tar.gz
 cd nib-linux
 ./nib
 ```

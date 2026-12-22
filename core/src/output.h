@@ -1,6 +1,7 @@
 // cursor + key output through SendInput. events are queued per report and flushed in one call,
 // so a move and the click that belongs to it reach the system together and in order.
 #pragma once
+#include <atomic>
 #include "common.h"
 #include "profile.h"
 
@@ -21,6 +22,7 @@ Screen screen_query();
 
 class Output {
 public:
+    inline static std::atomic<uint64_t> failedBatches{0};
     void set_screen(double vw, double vh) {
         vw_ = vw > 0 ? vw : 1;
         vh_ = vh > 0 ? vh : 1;
