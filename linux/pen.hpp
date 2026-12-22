@@ -10,6 +10,8 @@ namespace pen {
 struct Sample {
     int x{}, y{};
     bool in{}, tip{}, side{}, top{};
+    int pressure{};
+    bool eraser{};
 };
 struct Cursor {
     int x{}, y{};

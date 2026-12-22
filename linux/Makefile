@@ -2,12 +2,12 @@ CXX ?= g++
 CPPFLAGS += -I../core/src
 CXXFLAGS ?= -O2
 CXXFLAGS += -std=c++20 -Wall -Wextra -Wpedantic
-HEADERS = pen.hpp events.hpp $(wildcard ../core/src/*.h)
+HEADERS = pen.hpp events.hpp desktop.hpp $(wildcard ../core/src/*.h)
 
 .PHONY: all test
 all: nib-linux
-nib-linux: main.cpp $(HEADERS)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< -o $@
+nib-linux: main.cpp ../core/src/common.cpp ../core/src/profile.cpp $(HEADERS)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@
 test-linux: test.cpp $(HEADERS)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< -o $@
 test: nib-linux test-linux

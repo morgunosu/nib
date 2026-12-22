@@ -44,16 +44,19 @@ bool stylus(int fd) {
 Sample snapshot(int fd) {
     Bits b{};
     checked(ioctl(fd,EVIOCGKEY(sizeof b),b.data()),"read pen state");
+    input_absinfo pressure{};
+    ioctl(fd,EVIOCGABS(ABS_PRESSURE),&pressure);
     return {axis(fd,ABS_X).value,axis(fd,ABS_Y).value,has(b,BTN_TOOL_PEN),
-            has(b,BTN_TOUCH),has(b,BTN_STYLUS),has(b,BTN_STYLUS2)};
+            has(b,BTN_TOUCH),has(b,BTN_STYLUS),has(b,BTN_STYLUS2),pressure.value,has(b,BTN_TOOL_RUBBER)};
 }
 struct Pointer {
     File out{"/dev/uinput",O_WRONLY};
-    Pointer() {
+    explicit Pointer(bool extended=false) {
         int fd=out.fd;
         checked(ioctl(fd,UI_SET_EVBIT,EV_KEY),"enable buttons");
         for (int code:{BTN_LEFT,BTN_RIGHT,BTN_MIDDLE})
             checked(ioctl(fd,UI_SET_KEYBIT,code),"button");
+        if (extended) for(int key:{BTN_SIDE,BTN_EXTRA}) checked(ioctl(fd,UI_SET_KEYBIT,key),"side button");
         checked(ioctl(fd,UI_SET_EVBIT,EV_ABS),"enable axes");
         for (int code:{ABS_X,ABS_Y}) {
             checked(ioctl(fd,UI_SET_ABSBIT,code),"axis");
@@ -100,7 +103,11 @@ int listPens() {
 }
 }
 
+#include "desktop.hpp"
+
 int main(int argc,char** argv) try {
+    if(argc==5 && (std::string_view(argv[1])=="--gui" || std::string_view(argv[1])=="--gui-test"))
+        return gui::run(argv[2],std::stoi(argv[3]),std::stoi(argv[4]),std::string_view(argv[1])=="--gui-test");
     if (argc==2 && std::string_view(argv[1])=="--list") return listPens();
     if (argc<2 || std::string_view(argv[1])=="--help") {
         std::cout<<"nib-linux --list | /dev/input/eventN [--dry-run] [--click] [--buttons]\n"

@@ -18,15 +18,19 @@ public:
         }
         if (e.type==EV_SYN && e.code==SYN_REPORT) {
             if (dropped) init(readState());
-            if (!s.in) s.tip=s.side=s.top=false;
-            return s;
+            auto frame=s;
+            frame.in=s.in||s.eraser;
+            if (!frame.in) {s.tip=s.side=s.top=false; s.pressure=0; frame=s;}
+            return frame;
         }
         if (dropped) return {};
         if (e.type==EV_ABS) {
+            if (e.code==ABS_PRESSURE) s.pressure=e.value;
             if (e.code==ABS_X) s.x=e.value;
             if (e.code==ABS_Y) s.y=e.value;
         } else if (e.type==EV_KEY) {
             switch(e.code) {
+            case BTN_TOOL_RUBBER: s.eraser=e.value; break;
             case BTN_TOOL_PEN: s.in=e.value; break;
             case BTN_TOUCH: s.tip=e.value; break;
             case BTN_STYLUS: s.side=e.value; break;
