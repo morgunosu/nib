@@ -20,6 +20,10 @@ jobs:
         run: |
           g++ -std=c++20 -O1 -g -Icore/src -fsanitize=undefined,address -fno-sanitize-recover=all linux/test.cpp -o /tmp/pen-test
           /tmp/pen-test
+      - name: Test Docker build without device access
+        run: |
+          docker build -t nib-linux-test -f linux/Dockerfile .
+          docker run --rm --network none nib-linux-test
       - uses: actions/upload-artifact@v4
         with:
           name: nib-linux-x86_64
