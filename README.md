@@ -9,6 +9,8 @@
 
 A Windows tablet driver for osu! with a native C++ input engine and a separate desktop UI.
 
+[Experimental Linux driver](linux/README.md) · [Linux build and tests](https://github.com/morgunosu/nib/actions/workflows/linux.yml)
+
 [Download for Windows x64](https://github.com/morgunosu/nib/releases/latest) · [OpenTabletDriver comparison](#nib-vs-opentabletdriver) · [Screenshots](#screenshots) · [Руководство на русском](README.txt) · [Quiet filter](README-quiet.txt)
 
 <picture>

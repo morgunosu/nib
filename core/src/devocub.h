@@ -106,6 +106,11 @@ struct Devocub {
         }
     }
 
+    void setFrequency(float hz) {
+        frequency = std::max(1.0f, hz);
+        setWeight();
+    }
+
     // per output tick (UpdateState -> Filter)
     void tick(float& ox, float& oy) {
         if (!ready) {

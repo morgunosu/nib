@@ -1,6 +1,7 @@
 // nib core - the tablet driver process. common bits shared by every unit.
 #pragma once
 
+#ifdef _WIN32
 #ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0A00
 #endif
@@ -11,6 +12,9 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#else
+#include <chrono>
+#endif
 
 #include <atomic>
 #include <cstdint>
@@ -27,6 +31,7 @@ inline constexpr const char* kVersion = "0.6.2";
 inline constexpr const char* kCodename = "5b";
 inline constexpr const wchar_t* kPipeName = L"\\\\.\\pipe\\nib-core";
 
+#ifdef _WIN32
 inline int64_t qpc() {
     LARGE_INTEGER v;
     QueryPerformanceCounter(&v);
@@ -41,6 +46,14 @@ inline int64_t qpf() {
     }();
     return f;
 }
+
+#else
+inline int64_t qpc() {
+    using namespace std::chrono;
+    return duration_cast<nanoseconds>(steady_clock::now().time_since_epoch()).count();
+}
+inline constexpr int64_t qpf() { return 1000000000; }
+#endif
 
 inline double ticks_to_ms(int64_t t) { return double(t) * 1000.0 / double(qpf()); }
 

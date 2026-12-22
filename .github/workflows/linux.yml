@@ -1,0 +1,30 @@
+name: Linux
+on:
+  push:
+    paths: ['linux/**', 'core/src/**', '.github/workflows/linux.yml']
+  pull_request:
+    paths: ['linux/**', 'core/src/**', '.github/workflows/linux.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: make -C linux test
+      - name: Check synthetic frames with sanitizers
+        run: |
+          g++ -std=c++20 -O1 -g -Icore/src -fsanitize=undefined,address -fno-sanitize-recover=all linux/test.cpp -o /tmp/pen-test
+          /tmp/pen-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nib-linux-x86_64
+          path: |
+            linux/nib-linux
+            linux/README.md
+            LICENSE
+            THIRD-PARTY.txt
