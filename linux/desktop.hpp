@@ -148,12 +148,19 @@ struct Session {
     int band=1;
     Buttons buttons;
     uint64_t total=0,sent=0;
+    std::vector<double> delays;
+    int64_t pending=0;
+    struct Center { double x=0,y=0; unsigned n=0; };
+    std::vector<Center> centers;
+    double activeMs=0;
+    void clearHeat(){ heat.fill(0); centers.clear(); activeMs=0; }
     std::vector<double> intervals,costs;
     Sample recent{};
     Session(fs::path base,int w,int h):dir(base/"tablets"),width(w),height(h) {
         fs::create_directories(dir);
     }
     void reset(){
+        pending=0;
         last=next=0; fx=fy=vx=vy=0;
         filters.reset(); follow.reset(); dc.reset(); dcClock={}; motion={}; budget={};
         noise.reset_history(); buttons={}; out.send(-1,-1,{});
@@ -205,8 +212,13 @@ struct Session {
         if(!map.to_px(a,b,x,y)||!std::isfinite(x)||!std::isfinite(y)){
             out.send(-1,-1,{});return;
         }
+        int prevX=out.x,prevY=out.y;
         out.send(int(std::round(65535*std::clamp(x/width,0.,1.))),
                  int(std::round(65535*std::clamp(y/height,0.,1.))),buttons);
+        if(prevX!=out.x||prevY!=out.y){
+            if(pending && delays.size()<4096) delays.push_back(ticks_to_ms(qpc()-pending)*1000);
+            pending=0;
+        }
         sent++;
     }
     int64_t tick()const{return int64_t(1e9/(active.dcOn?active.dcHz:active.rsHz));}
@@ -235,7 +247,7 @@ struct Session {
         double d=last?ticks_to_ms(t-last):0;
         if(d<=0||d>=30){reset();d=0;}
         if(d>0){period=period?.9*period+.1*d:d;if(intervals.size()<4096)intervals.push_back(d);}
-        last=t;total++;
+        last=t;total++;pending=begin;
         double a=ax.mm(s.x),b=ay.mm(s.y);
         band=s.tip?0:1;
         noise.feed(a,b,band,d);
@@ -243,6 +255,12 @@ struct Session {
         if(record && trace.size()<5600 && t-recordAt<4000000000LL) trace.push_back({t,a,b,sigma});
         int i=std::clamp(int(a*96/ax.size()),0,95)+96*std::clamp(int(b*60/ay.size()),0,59);
         heat[i]++;
+        if(centers.empty() || int(activeMs/10000)!=int((activeMs+d)/10000)){
+            if(centers.size()==360) centers.erase(centers.begin());
+            centers.emplace_back();
+        }
+        activeMs+=d;
+        auto& center=centers.back();center.x+=a;center.y+=b;center.n++;
         filters.apply(a,b,t,sigma);
         if(active.rfOn){float x=a,y=b;follow.filter(x,y,ticks_to_ms(t));a=x;b=y;}
         if(d>0){vx=(a-fx)/d;vy=(b-fy)/d;motion.step(a-fx,b-fy,d,period);}
@@ -284,16 +302,19 @@ struct Session {
         for(double x:costs)cost+=x/costs.size();
         double hz=costs.size()*1000./ms;
         if(debug){
+            std::sort(delays.begin(),delays.end());
             cout<<"stats "<<hz<<' '<<avg<<' '<<quant(intervals,0)<<' '<<quant(intervals,100)<<' '
                 <<quant(intervals,99)<<' '<<sqrt(jitter)<<' '<<(intervals.empty()?0.:1000/intervals.front())
-                <<' '<<total<<' '<<cost<<' '<<quant(costs,100)<<' '<<sent*1000./ms<<'\n';
+                <<' '<<total<<' '<<cost<<' '<<quant(costs,100)<<' '<<sent*1000./ms
+                <<' '<<quant(delays,50)<<' '<<quant(delays,95)<<' '<<quant(delays,99)
+                <<' '<<sent<<' '<<delays.size()<<'\n';
         }
         cout<<"pen "<<recent.in<<' '<<recent.x-ax.lo<<' '<<recent.y-ay.lo<<' '<<recent.pressure
             <<' '<<(int(recent.side)+2*recent.top)<<' '<<recent.eraser<<" 0 0 evdev\n";
         cout<<"noise "<<band<<' '<<int(filters.lastQuietRadius.load()*1000);
         for(int i=0;i<NoiseModel::kBuckets;i++)cout<<' '<<noise.n[i].load()<<' '<<noise.sigma(i)*1000;
         cout<<'\n'<<std::flush;
-        intervals.clear();costs.clear();sent=0;
+        intervals.clear();costs.clear();delays.clear();sent=0;
     }
     void heatmap(unsigned id){
         unsigned peak=*std::max_element(heat.begin(),heat.end());
@@ -307,6 +328,8 @@ struct Session {
         }
         cout<<"colsum";for(auto v:col)cout<<' '<<v;
         cout<<"\nrowsum";for(auto v:row)cout<<' '<<v;
+        cout<<"\nactive-ms "<<int64_t(activeMs);
+        for(auto c:centers)cout<<"\ntrail "<<c.x/c.n<<' '<<c.y/c.n<<' '<<c.n;
         cout<<"\nheat-end\n";
     }
 };
@@ -396,7 +419,7 @@ inline int run(const fs::path& config,int width,int height,bool test){
         }else if(line=="reload")p.load();
         else if(line=="preview-end")p.apply(p.edited);
         else if(line=="noise-reset"){p.noise.reset();p.saveNoise();}
-        else if(line=="heat-reset")p.heat.fill(0);
+        else if(line=="heat-reset")p.clearHeat();
         else if(line.starts_with("heat "))p.heatmap(std::stoul(line.substr(5)));
         else if(line=="trace-start"){p.trace.clear();p.recordAt=qpc();p.traceProfile=p.active;p.record=true;}
         else if(line=="trace-read"){p.record=false;cout<<filter_trace(p.trace,p.traceProfile)<<'\n';}

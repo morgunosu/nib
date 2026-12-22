@@ -13,7 +13,7 @@ using Nib.Pages;
 namespace Nib;
 
 /// <summary>
-///  [nib] nib 0.6.3 5b | Wacom CTL-472 [detect] 133 Hz -> 1000           core 0.5.0 4b
+///  [nib] nib 0.6.4 5b | Wacom CTL-472 [detect] 133 Hz -> 1000           core 0.5.0 4b
 ///  ! OpenTabletDriver.Daemon.exe also drives the tablet  [stop it] [no autostart]
 ///  [1 area] 2 buttons 3 filters 4 lab 5 stats 6 debug 7 presets 8 log
 ///  ...

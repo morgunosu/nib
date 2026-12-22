@@ -327,9 +327,9 @@ public sealed class AreaPage : Section
             }
         };
         var heatRow = new WrapPanel();
-        ToolTip.SetTip(heatRow, "heatmap and drift use only foreground gameplay · stable window title or lazer runtime log");
+        ToolTip.SetTip(heatRow, OperatingSystem.IsLinux() ? "heatmap and drift include all pen activity since reset" : "heatmap and drift use only foreground gameplay · stable window title or lazer runtime log");
         heatRow.Children.AddRange([
-            Ui.Check("osu! heat + drift", () => showHeat, v =>
+            Ui.Check(OperatingSystem.IsLinux() ? "pen heat + drift" : "osu! heat + drift", () => showHeat, v =>
             {
                 showHeat = fit.IsVisible = v;
                 if (!v) ClearHeat();
@@ -431,16 +431,16 @@ public sealed class AreaPage : Section
     /// <summary>The middle 95 % of where the pen was, per axis, compared with the configured area; plus how far the hand wandered.</summary>
     public static string Describe(HeatInfo heat, Profile? p, TabletInfo? t)
     {
-        if (heat.Total == 0) return "waiting for osu! gameplay";
+        if (heat.Total == 0) return OperatingSystem.IsLinux() ? "waiting for pen input" : "waiting for osu! gameplay";
         double duration = heat.Total * heat.Period(Core.I.ReportMs);
         if (duration < 2000 || heat.ColSum.Length == 0 || heat.RowSum.Length == 0)
-            return "collecting osu! movement";
+            return OperatingSystem.IsLinux() ? "collecting pen movement" : "collecting osu! movement";
 
         var (x0, x1) = AreaPlacement.Middle95(heat.ColSum);
         var (y0, y1) = AreaPlacement.Middle95(heat.RowSum);
         double usedW = x1 - x0 + 1, usedH = y1 - y0 + 1;
         var minutes = duration / 60000.0;
-        var text = $"~{minutes:0.#} min in osu!: 95 % within {usedW:0} x {usedH:0} mm";
+        var text = $"~{minutes:0.#} min {(OperatingSystem.IsLinux() ? "of pen input" : "in osu!")}: 95 % within {usedW:0} x {usedH:0} mm";
 
         if (p != null && (p.Tablet.Rot % 90) == 0)
         {

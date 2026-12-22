@@ -9,8 +9,8 @@
     <AssemblyName>nib</AssemblyName>
     <RootNamespace>Nib</RootNamespace>
     <ApplicationIcon>../assets/nib.ico</ApplicationIcon>
-    <Version>0.6.3</Version>
-    <InformationalVersion>0.6.3 5b</InformationalVersion>
+    <Version>0.6.4</Version>
+    <InformationalVersion>0.6.4 5b</InformationalVersion>
     <Product>nib</Product>
     <Description>nib - tablet driver for osu!</Description>
     <Copyright>GPL-3.0-only</Copyright>

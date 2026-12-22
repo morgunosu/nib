@@ -1,10 +1,18 @@
 # nib for Linux · experimental
 
-A native C++20 command-line driver for absolute pointing in osu!. The Linux kernel decodes the tablet through evdev. nib reads pen frames, filters positions in millimetres and creates an absolute virtual mouse through uinput. The Windows build and profiles are independent.
+Run `./nib` for the shared Avalonia desktop or `./nib-linux` for the standalone CLI. The Linux kernel decodes the tablet through evdev. nib reads pen frames, filters positions in millimetres and creates an absolute virtual mouse through uinput. The Windows build and profiles are independent.
 
-## Prebuilt binary
+## Desktop
 
-[Download the Linux x86-64 archive](https://github.com/morgunosu/nib/releases/download/v0.6.3/nib-0.6.3-5b-linux-x86_64.tar.gz). Extract it and run `./nib-linux --list` from the extracted `nib-linux` directory. In the examples below replace `./linux/nib-linux` with `./nib-linux` when using the binary. The archive includes the source tree in `source.tar.gz`.
+Extract the entire archive and run `./nib` as your regular user. The app includes .NET. Use X11 or XWayland with libX11, libICE, libSM and fontconfig. Stop competing tablet drivers first. Grant access only to the pen event node and uinput as described below. To select a pen explicitly use `NIB_DEVICE=/dev/input/event7 ./nib`.
+
+Area, buttons, filters, lab, statistics, debug, presets and log share the Windows UI. The desktop starts its own driver. Tray menus depend on desktop support. For osu!stable in Wine select its installation folder in statistics. Install libsecret-tools and unlock a Secret Service keyring for OAuth. Heat and drift include all pen activity since reset. Clear the map before a session. Latency measurements start at frame processing and end at the first changed pointer output.
+
+To build the desktop from the repository root use `bash linux/build-gui.sh` with .NET 10 SDK, Python 3, libx11-dev and the build tools below. Run `./linux/build/gui/nib`.
+
+## Command line
+
+[Download the Linux x86-64 archive](https://github.com/morgunosu/nib/releases/download/v0.6.4/nib-0.6.4-5b-linux-x86_64.tar.gz). Extract it and run `./nib-linux --list` from the extracted `nib-linux` directory. In the examples below replace `./linux/nib-linux` with `./nib-linux` when using the binary. The archive includes the source tree in `source.tar.gz`.
 
 ## Build and test
 
@@ -49,6 +57,6 @@ The live driver grabs only the selected pen. Ctrl+C, disconnect or exit releases
 
 ## Scope
 
-Desktop mapping depends on compositor support for absolute mice. The Linux backend has no Windows UI, statistics, Immediate timer, pressure output, eraser, express keys or persistent profile import. It requires a kernel-supported tablet. The Windows benchmark does not describe Linux latency. Physical CTL-472 testing on Linux is still pending.
+Desktop mapping depends on compositor support for absolute mice. The GUI supports the pen tip and two barrel buttons. Separate pad keys and pressure output are unsupported. The fullscreen lab uses X11 software rendering. Windows benchmarks do not describe Linux latency. Physical CTL-472 testing on Linux is pending.
 
 GPL-3.0-only. See [license](../LICENSE), [credits](../THIRD-PARTY.txt) and [shared filter sources](../core/src/).

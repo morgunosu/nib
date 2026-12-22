@@ -3,8 +3,8 @@
 1 ICON "../assets/nib.ico"
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION     0,6,3,0
-PRODUCTVERSION  0,6,3,0
+FILEVERSION     0,6,4,0
+PRODUCTVERSION  0,6,4,0
 FILEOS          VOS_NT_WINDOWS32
 FILETYPE        VFT_APP
 BEGIN
@@ -14,11 +14,11 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "nib"
             VALUE "FileDescription",  "nib core"
-            VALUE "FileVersion",      "0.6.3 5b"
+            VALUE "FileVersion",      "0.6.4 5b"
             VALUE "InternalName",     "nib-core"
             VALUE "OriginalFilename", "nib-core.exe"
             VALUE "ProductName",      "nib"
-            VALUE "ProductVersion",   "0.6.3 5b"
+            VALUE "ProductVersion",   "0.6.4 5b"
             VALUE "LegalCopyright",   "GPL-3.0-only"
         END
     END

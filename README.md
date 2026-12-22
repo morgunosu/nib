@@ -1,21 +1,21 @@
 # nib
 
 [![Latest release](https://img.shields.io/github/v/release/morgunosu/nib)](https://github.com/morgunosu/nib/releases/latest)
-[![Windows downloads](https://img.shields.io/github/downloads/morgunosu/nib/v0.6.3/nib-0.6.3-5b-win-x64.zip?label=Windows&color=2ea44f)](https://github.com/morgunosu/nib/releases/download/v0.6.3/nib-0.6.3-5b-win-x64.zip)
-[![Linux downloads](https://img.shields.io/github/downloads/morgunosu/nib/v0.6.3/nib-0.6.3-5b-linux-x86_64.tar.gz?label=Linux&color=64748b)](https://github.com/morgunosu/nib/releases/download/v0.6.3/nib-0.6.3-5b-linux-x86_64.tar.gz)
+[![Windows downloads](https://img.shields.io/github/downloads/morgunosu/nib/v0.6.4/nib-0.6.4-5b-win-x64.zip?label=Windows&color=2ea44f)](https://github.com/morgunosu/nib/releases/download/v0.6.4/nib-0.6.4-5b-win-x64.zip)
+[![Linux downloads](https://img.shields.io/github/downloads/morgunosu/nib/v0.6.4/nib-0.6.4-5b-linux-x86_64.tar.gz?label=Linux&color=64748b)](https://github.com/morgunosu/nib/releases/download/v0.6.4/nib-0.6.4-5b-linux-x86_64.tar.gz)
 [![All release asset downloads](https://img.shields.io/github/downloads/morgunosu/nib/total?label=asset%20downloads)](https://github.com/morgunosu/nib/releases)
 [![README views](https://hits.sh/github.com/morgunosu/nib.svg?label=README%20views&color=64748b)](https://hits.sh/github.com/morgunosu/nib/)
 [![Stars](https://img.shields.io/github/stars/morgunosu/nib?style=flat)](https://github.com/morgunosu/nib/stargazers)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 
-A tablet driver for osu! with a native C++ engine. Choose the desktop app for Windows or the experimental command-line driver for Linux.
+A tablet driver for osu! with a native C++ engine. Windows and Linux share the Avalonia desktop interface. Linux support is experimental.
 
-| Download 0.6.3 (5b) | What's included |
+| Download 0.6.4 (5b) | What's included |
 |---|---|
-| [Windows x64 · ZIP](https://github.com/morgunosu/nib/releases/download/v0.6.3/nib-0.6.3-5b-win-x64.zip) | Desktop UI, tray, profiles, filters, replay analysis and statistics |
-| [Linux x86-64 · tar.gz](https://github.com/morgunosu/nib/releases/download/v0.6.3/nib-0.6.3-5b-linux-x86_64.tar.gz) | Command line, evdev input, uinput output, area, rotation, buttons and filters |
+| [Windows x64 · ZIP](https://github.com/morgunosu/nib/releases/download/v0.6.4/nib-0.6.4-5b-win-x64.zip) | Desktop UI, tray, profiles, filters, replay analysis and statistics |
+| [Linux x86-64 · tar.gz](https://github.com/morgunosu/nib/releases/download/v0.6.4/nib-0.6.4-5b-linux-x86_64.tar.gz) | Desktop UI and CLI, profiles, filters, lab, replay analysis and statistics |
 
-[Release notes and SHA-256](https://github.com/morgunosu/nib/releases/tag/v0.6.3) · [Linux setup](linux/README.md) · [OpenTabletDriver comparison](#nib-vs-opentabletdriver) · [Screenshots](#screenshots) · [Руководство на русском](README.txt) · [Quiet filter](README-quiet.txt)
+[Release notes and SHA-256](https://github.com/morgunosu/nib/releases/tag/v0.6.4) · [Linux setup](linux/README.md) · [OpenTabletDriver comparison](#nib-vs-opentabletdriver) · [Screenshots](#screenshots) · [Руководство на русском](README.txt) · [Quiet filter](README-quiet.txt)
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/area-light.png">
@@ -35,12 +35,12 @@ Extract the release ZIP, close other tablet drivers and run `nib.exe`. Select yo
 Built on Ubuntu 24.04 x86-64. From the download directory, run
 
 ```sh
-tar -xzf nib-0.6.3-5b-linux-x86_64.tar.gz
+tar -xzf nib-0.6.4-5b-linux-x86_64.tar.gz
 cd nib-linux
-./nib-linux --list
+./nib
 ```
 
-Use the pen node printed above in place of `event7`. Try `./nib-linux /dev/input/event7 --dry-run` before enabling cursor output. See [Linux permissions and filters](linux/README.md) and [Ubuntu tests](https://github.com/morgunosu/nib/actions/workflows/linux.yml). Hardware testing on Linux is pending. The screenshots, desktop features and benchmarks below apply to Windows.
+Run `./nib-linux --list` for the command-line driver. Use the pen node it prints in place of `event7`. Try `./nib-linux /dev/input/event7 --dry-run` before enabling cursor output. See [Linux permissions and filters](linux/README.md) and [Ubuntu tests](https://github.com/morgunosu/nib/actions/workflows/linux.yml). Hardware testing on Linux is pending. Use X11 or XWayland. The [desktop tests](https://github.com/morgunosu/nib/actions/workflows/desktop.yml) use Xvfb and simulated input. The benchmarks below apply to Windows.
 
 ## What you can do
 
