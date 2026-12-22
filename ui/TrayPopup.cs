@@ -10,7 +10,7 @@ namespace Nib;
 /// <summary>
 /// The small window behind the tray icon (left or right click):
 ///
-///   [nib] nib 0.6.2 5b
+///   [nib] nib 0.6.3 5b
 ///   core    running   pid 4312   10.6 MB
 ///   tablet  Wacom CTL-472
 ///   [ open nib   ]  settings, area, filters

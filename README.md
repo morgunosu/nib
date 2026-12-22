@@ -1,17 +1,21 @@
 # nib
 
 [![Latest release](https://img.shields.io/github/v/release/morgunosu/nib)](https://github.com/morgunosu/nib/releases/latest)
-[![0.6.2 ZIP downloads](https://img.shields.io/github/downloads/morgunosu/nib/v0.6.2/nib-0.6.2-5b-win-x64.zip?label=0.6.2%20ZIP&color=2ea44f)](https://github.com/morgunosu/nib/releases/tag/v0.6.2)
+[![Windows downloads](https://img.shields.io/github/downloads/morgunosu/nib/v0.6.3/nib-0.6.3-5b-win-x64.zip?label=Windows&color=2ea44f)](https://github.com/morgunosu/nib/releases/download/v0.6.3/nib-0.6.3-5b-win-x64.zip)
+[![Linux downloads](https://img.shields.io/github/downloads/morgunosu/nib/v0.6.3/nib-0.6.3-5b-linux-x86_64.tar.gz?label=Linux&color=64748b)](https://github.com/morgunosu/nib/releases/download/v0.6.3/nib-0.6.3-5b-linux-x86_64.tar.gz)
 [![All release asset downloads](https://img.shields.io/github/downloads/morgunosu/nib/total?label=asset%20downloads)](https://github.com/morgunosu/nib/releases)
 [![README views](https://hits.sh/github.com/morgunosu/nib.svg?label=README%20views&color=64748b)](https://hits.sh/github.com/morgunosu/nib/)
 [![Stars](https://img.shields.io/github/stars/morgunosu/nib?style=flat)](https://github.com/morgunosu/nib/stargazers)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 
-A Windows tablet driver for osu! with a native C++ input engine and a separate desktop UI.
+A tablet driver for osu! with a native C++ engine. Choose the desktop app for Windows or the experimental command-line driver for Linux.
 
-[Experimental Linux driver](linux/README.md) · [Linux build and tests](https://github.com/morgunosu/nib/actions/workflows/linux.yml)
+| Download 0.6.3 (5b) | What's included |
+|---|---|
+| [Windows x64 · ZIP](https://github.com/morgunosu/nib/releases/download/v0.6.3/nib-0.6.3-5b-win-x64.zip) | Desktop UI, tray, profiles, filters, replay analysis and statistics |
+| [Linux x86-64 · tar.gz](https://github.com/morgunosu/nib/releases/download/v0.6.3/nib-0.6.3-5b-linux-x86_64.tar.gz) | Command line, evdev input, uinput output, area, rotation, buttons and filters |
 
-[Download for Windows x64](https://github.com/morgunosu/nib/releases/latest) · [OpenTabletDriver comparison](#nib-vs-opentabletdriver) · [Screenshots](#screenshots) · [Руководство на русском](README.txt) · [Quiet filter](README-quiet.txt)
+[Release notes and SHA-256](https://github.com/morgunosu/nib/releases/tag/v0.6.3) · [Linux setup](linux/README.md) · [OpenTabletDriver comparison](#nib-vs-opentabletdriver) · [Screenshots](#screenshots) · [Руководство на русском](README.txt) · [Quiet filter](README-quiet.txt)
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/area-light.png">
@@ -22,7 +26,21 @@ The cyan region shows which pen movements count toward the suggested position. G
 
 ## Getting started
 
+### Windows
+
 Extract the release ZIP, close other tablet drivers and run `nib.exe`. Select your display and tablet area, then save your profile. Closing the window keeps nib in the system tray. The executable is unsigned.
+
+### Linux
+
+Built on Ubuntu 24.04 x86-64. From the download directory, run
+
+```sh
+tar -xzf nib-0.6.3-5b-linux-x86_64.tar.gz
+cd nib-linux
+./nib-linux --list
+```
+
+Use the pen node printed above in place of `event7`. Try `./nib-linux /dev/input/event7 --dry-run` before enabling cursor output. See [Linux permissions and filters](linux/README.md) and [Ubuntu tests](https://github.com/morgunosu/nib/actions/workflows/linux.yml). Hardware testing on Linux is pending. The screenshots, desktop features and benchmarks below apply to Windows.
 
 ## What you can do
 
@@ -110,11 +128,15 @@ Compare the same stroke with raw input in grey, the active profile in green and 
 | [![Daily accuracy and seven-day trend](docs/screenshots/score-trends.png)](docs/screenshots/score-trends.png) | [![Session summary and individual attempts](docs/screenshots/daily-scores.png)](docs/screenshots/daily-scores.png) |
 | Compare daily accuracy with the seven-day trend. | Pick a day to see attempts, misses and combo. |
 
-## Data
+## Windows data
 
 Profiles and history stay under `%APPDATA%\nib`. The app reads local osu! data for replay analysis. Optional osu! API sync uses your own credentials. The client secret is stored in Windows Credential Manager. Review logs and screenshots for personal details before sharing them.
 
 ## Build
+
+**Linux** · Run `make -C linux test` with GCC and Linux userspace headers. See [build instructions](linux/README.md).
+
+**Windows**
 
 Use Windows x64 with an x86-64-v2 processor, the .NET 10 SDK and MinGW-w64 (GCC 13 or newer with mingw32-make and windres). From the repository root in PowerShell run
 

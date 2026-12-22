@@ -24,11 +24,19 @@ jobs:
         run: |
           docker build -t nib-linux-test -f linux/Dockerfile .
           docker run --rm --network none nib-linux-test
+      - name: Package the tested executable and corresponding source
+        run: |
+          mkdir -p package/nib-linux
+          install -m 755 linux/nib-linux package/nib-linux/
+          cp linux/README.md LICENSE THIRD-PARTY.txt package/nib-linux/
+          git archive --format=tar.gz --prefix=nib/ -o package/nib-linux/source.tar.gz HEAD linux core/src LICENSE THIRD-PARTY.txt
+          tar -C package -czf nib-linux-x86_64.tar.gz nib-linux
+          mkdir verify
+          tar -C verify -xzf nib-linux-x86_64.tar.gz
+          verify/nib-linux/nib-linux --help
+          sha256sum nib-linux-x86_64.tar.gz
       - uses: actions/upload-artifact@v4
         with:
           name: nib-linux-x86_64
-          path: |
-            linux/nib-linux
-            linux/README.md
-            LICENSE
-            THIRD-PARTY.txt
+          path: nib-linux-x86_64.tar.gz
+          if-no-files-found: error

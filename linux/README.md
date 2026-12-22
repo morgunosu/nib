@@ -2,6 +2,10 @@
 
 A native C++20 command-line driver for absolute pointing in osu!. The Linux kernel decodes the tablet through evdev. nib reads pen frames, filters positions in millimetres and creates an absolute virtual mouse through uinput. The Windows build and profiles are independent.
 
+## Prebuilt binary
+
+[Download the Linux x86-64 archive](https://github.com/morgunosu/nib/releases/download/v0.6.3/nib-0.6.3-5b-linux-x86_64.tar.gz). Extract it and run `./nib-linux --list` from the extracted `nib-linux` directory. In the examples below replace `./linux/nib-linux` with `./nib-linux` when using the binary. The archive includes the source tree in `source.tar.gz`.
+
 ## Build and test
 
 On Ubuntu 24.04, from the repository root:
