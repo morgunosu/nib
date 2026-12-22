@@ -32,7 +32,7 @@ Extract the release ZIP, close other tablet drivers and run `nib.exe`. Select yo
 
 ### Linux
 
-Built on Ubuntu 24.04 x86-64. From the download directory, run
+Built on Ubuntu 24.04 x86-64. See [Arch Linux dependencies](linux/README.md#arch-linux-x86-64) for the same archive. From the download directory, run
 
 ```sh
 tar -xzf nib-0.6.4-5b-linux-x86_64.tar.gz

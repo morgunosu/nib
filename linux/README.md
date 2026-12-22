@@ -10,6 +10,16 @@ Area, buttons, filters, lab, statistics, debug, presets and log share the Window
 
 To build the desktop from the repository root use `bash linux/build-gui.sh` with .NET 10 SDK, Python 3, libx11-dev and the build tools below. Run `./linux/build/gui/nib`.
 
+### Arch Linux (x86-64)
+
+Use a fully updated system. Install the runtime dependencies with
+
+```sh
+sudo pacman -Syu --needed libx11 libxext libice libsm libxrandr libxi libxcursor libxinerama fontconfig ttf-dejavu icu openssl zlib krb5
+```
+
+For a Wayland session add `xorg-xwayland`. For osu! API credentials install `libsecret` and use a running Secret Service provider. Follow the device permissions below and launch `./nib` as your normal user. The Arch test runs the same release tarball under Xvfb without rebuilding it.
+
 ## Command line
 
 [Download the Linux x86-64 archive](https://github.com/morgunosu/nib/releases/download/v0.6.4/nib-0.6.4-5b-linux-x86_64.tar.gz). Extract it and run `./nib-linux --list` from the extracted `nib-linux` directory. In the examples below replace `./linux/nib-linux` with `./nib-linux` when using the binary. The archive includes the source tree in `source.tar.gz`.

@@ -54,3 +54,32 @@ jobs:
         with:
           name: nib-desktop-linux-x86_64
           path: nib-desktop-linux-x86_64.tar.gz
+
+  arch:
+    needs: desktop
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    container: archlinux:base
+    steps:
+      - name: Install Arch runtime and virtual X server
+        run: pacman -Syu --noconfirm --needed libx11 libxext libice libsm libxrandr libxi libxcursor libxinerama fontconfig ttf-dejavu icu openssl zlib krb5 xorg-server-xvfb tar gzip findutils
+      - uses: actions/download-artifact@v4
+        with:
+          name: nib-desktop-linux-x86_64
+      - name: Test the unchanged Ubuntu archive on Arch
+        shell: bash
+        run: |
+          set -eu
+          sha256sum nib-desktop-linux-x86_64.tar.gz
+          tar -xzf nib-desktop-linux-x86_64.tar.gz
+          mkdir -p test-home screens
+          export HOME="$PWD/test-home" DISPLAY=:91 NIB_SNAP="$PWD/screens"
+          Xvfb :91 -screen 0 1920x1080x24 -nolisten tcp &
+          server=$!
+          trap 'kill "$server"' EXIT
+          sleep 2
+          NIB_SNAP_OFFLINE=1 timeout 100s ./nib-linux/nib
+          test "$(find screens -name '*.png' | wc -l)" -ge 7
+          NIB_TEST_ENGINE=1 NIB_SNAP_OFFLINE=0 timeout 45s ./nib-linux/nib
+          cat screens/engine-ok.txt
+          test -s screens/engine-ok.txt
