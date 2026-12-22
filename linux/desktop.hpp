@@ -287,7 +287,9 @@ struct Session {
         }
         if(costs.size()<4096) costs.push_back(ticks_to_ms(qpc()-begin)*1000);
     }
+    int64_t statsStart=0;
     void report(int64_t now){
+        if(!statsStart) statsStart=now;
         if(!lastPrint){lastPrint=now;return;}
         double ms=ticks_to_ms(now-lastPrint);
         if(ms<100)return;
@@ -295,26 +297,30 @@ struct Session {
         auto quant=[](std::vector<double>& v,int p){
             return v.empty()?0.:v[(v.size()-1)*p/100];
         };
-        std::sort(intervals.begin(),intervals.end());std::sort(costs.begin(),costs.end());
-        double avg=0,jitter=0,cost=0;
-        for(double x:intervals)avg+=x/intervals.size();
-        for(double x:intervals)jitter+=(x-avg)*(x-avg)/intervals.size();
-        for(double x:costs)cost+=x/costs.size();
-        double hz=costs.size()*1000./ms;
-        if(debug){
-            std::sort(delays.begin(),delays.end());
-            cout<<"stats "<<hz<<' '<<avg<<' '<<quant(intervals,0)<<' '<<quant(intervals,100)<<' '
-                <<quant(intervals,99)<<' '<<sqrt(jitter)<<' '<<(intervals.empty()?0.:1000/intervals.front())
-                <<' '<<total<<' '<<cost<<' '<<quant(costs,100)<<' '<<sent*1000./ms
-                <<' '<<quant(delays,50)<<' '<<quant(delays,95)<<' '<<quant(delays,99)
-                <<' '<<sent<<' '<<delays.size()<<'\n';
+        ms=ticks_to_ms(now-statsStart);
+        if(ms>=1000){
+            statsStart=now;
+            std::sort(intervals.begin(),intervals.end());std::sort(costs.begin(),costs.end());
+            double avg=0,jitter=0,cost=0;
+            for(double x:intervals)avg+=x/intervals.size();
+            for(double x:intervals)jitter+=(x-avg)*(x-avg)/intervals.size();
+            for(double x:costs)cost+=x/costs.size();
+            double hz=costs.size()*1000./ms;
+            if(debug){
+                std::sort(delays.begin(),delays.end());
+                cout<<"stats "<<hz<<' '<<avg<<' '<<quant(intervals,0)<<' '<<quant(intervals,100)<<' '
+                    <<quant(intervals,99)<<' '<<sqrt(jitter)<<' '<<(intervals.empty()?0.:1000/intervals.front())
+                    <<' '<<total<<' '<<cost<<' '<<quant(costs,100)<<' '<<sent*1000./ms
+                    <<' '<<quant(delays,50)<<' '<<quant(delays,95)<<' '<<quant(delays,99)
+                    <<' '<<delays.size()<<' '<<costs.size()<<'\n';
+            }
+            intervals.clear();costs.clear();delays.clear();sent=0;pending=0;
         }
         cout<<"pen "<<recent.in<<' '<<recent.x-ax.lo<<' '<<recent.y-ay.lo<<' '<<recent.pressure
             <<' '<<(int(recent.side)+2*recent.top)<<' '<<recent.eraser<<" 0 0 evdev\n";
         cout<<"noise "<<band<<' '<<int(filters.lastQuietRadius.load()*1000);
         for(int i=0;i<NoiseModel::kBuckets;i++)cout<<' '<<noise.n[i].load()<<' '<<noise.sigma(i)*1000;
         cout<<'\n'<<std::flush;
-        intervals.clear();costs.clear();delays.clear();sent=0;
     }
     void heatmap(unsigned id){
         unsigned peak=*std::max_element(heat.begin(),heat.end());
