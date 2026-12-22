@@ -9,7 +9,7 @@
 
 A Windows tablet driver for osu! with a native C++ input engine and a separate desktop UI.
 
-[Download for Windows x64](https://github.com/morgunosu/nib/releases/latest) В· [Screenshots](#screenshots) В· [Р СѓРєРѕРІРѕРґСЃС‚РІРѕ РЅР° СЂСѓСЃСЃРєРѕРј](README.txt) В· [Quiet filter](README-quiet.txt)
+[Download for Windows x64](https://github.com/morgunosu/nib/releases/latest) · [OpenTabletDriver comparison](#nib-vs-opentabletdriver) · [Screenshots](#screenshots) · [Руководство на русском](README.txt) · [Quiet filter](README-quiet.txt)
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/area-light.png">
@@ -24,24 +24,52 @@ Extract the release ZIP, close other tablet drivers and run `nib.exe`. Select yo
 
 ## What you can do
 
-- **Area** вЂ” see where you move the pen during gameplay and preview a suggested position based on the active region.
-- **Filters** вЂ” record a pen movement and compare raw and filtered paths before changing your settings.
-- **Stats** вЂ” track scores from osu!stable and osu!lazer. Select a score with a local replay to inspect misses.
-- **Lab** вЂ” step through a possible note lock in slow motion with the cursor, key presses and object numbers visible.
+- **Area** — see where you move the pen during gameplay and preview a suggested position based on the active region.
+- **Filters** — record a pen movement and compare raw and filtered paths before changing your settings.
+- **Stats** — track scores from osu!stable and osu!lazer. Select a score with a local replay to inspect misses.
+- **Lab** — step through a possible note lock in slow motion with the cursor, key presses and object numbers visible.
 
 Replay analysis estimates causes using the replay and beatmap. It can differ from the game's judgements, especially on sliders and with custom mods. The driver includes 364 tablet configurations. Hardware testing has been limited to the Wacom CTL-472.
+
+## nib vs OpenTabletDriver
+
+On this PC, nib processed Devocub reports faster under CPU load. OpenTabletDriver's Temporal Resampler had smaller latency spikes than nib's Immediate mode under the same load.
+
+**P99 processing time in microseconds** · Lower is better. Each figure is the average of two runs.
+
+| Filter | nib idle | OTD idle | nib under load | OTD under load |
+|---|---:|---:|---:|---:|
+| No filters | 234.8 | 248.3 | 200.1 | 345.9 |
+| Radial / closest OTD equivalent | 256.1 | 283.1 | 213.0 | 437.1 |
+| Radial Follow | 212.3 | 244.5 | 276.3 | 387.4 |
+| Devocub | 243.6 | 1,227.3 | 289.8 | 1,167.7 |
+| Devocub + prediction | 283.9 | 1,240.9 | 256.3 | 1,284.4 |
+| Immediate / Temporal Resampler | 334.9 | 423.1 | 2,913.6 | 613.5 |
+
+With Devocub set to 1,000 Hz and 15 ms smoothing under load, **2,000 of 2,000** reports had a separate cursor output in nib and **1,957 of 2,000** in OTD. A merged output does not imply a lost USB report.
+
+<details>
+<summary>Test setup and limitations</summary>
+
+- A nib 0.6.1 development build and OpenTabletDriver 0.6.8.1 replayed the same synthetic Wacom CTL-472 path at a nominal 1,000 Hz. Each run used 200 warm-up reports and 1,000 measured reports. The second run reversed driver order.
+- Timing starts when the generator hands off a report and ends after the first associated Windows <code>SendInput</code> call. It excludes physical input, smoothing lag and display latency. Reports without a separate output are excluded from the percentiles.
+- Idle means no added CPU load. Under load, each available logical processor had a worker computing for 8 ms and requesting 1 ms of sleep. Actual scheduling varied.
+- Radial and Immediate use approximate counterparts. The Immediate results predate two further scheduling changes in 0.6.1. Those changes have yet to be tested together with real Windows output.
+- [Per-run measurements](docs/sendinput.csv) include the earlier nib baseline (<code>before</code>), the tested build (<code>after</code>) and OTD (<code>otd</code>). Load is 0 for idle and 1 for added CPU work.
+
+</details>
 
 ## Screenshots
 
 These screenshots use simulated pen movements, a synthetic replay and sample scores. Select an image for the full-size view.
 
-### Replay analysis В· misses and note locks
+### Replay analysis · misses and note locks
 
 At **0:55.320**, the player tapped on time but stopped 12.5 osu! pixels short of circle **#241**. Select a marker on the timeline to inspect the cursor position at the tap.
 
 [![Miss timeline and cursor falling short of circle 241](docs/screenshots/replay-miss.png)](docs/screenshots/replay-miss.png)
 
-Select **watch chain** to follow the next four taps at 0.25Г— speed. On **#243**, the cursor is inside the circle and K1 is down, but **#242** may still be blocking the hit.
+Select **watch chain** to follow the next four taps at 0.25× speed. On **#243**, the cursor is inside the circle and K1 is down, but **#242** may still be blocking the hit.
 
 [![Slow-motion note lock playback with numbered circles, cursor trail, key presses and the chain from 241 to 245](docs/screenshots/notelock-chain.png)](docs/screenshots/notelock-chain.png)
 
