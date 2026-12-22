@@ -1,7 +1,7 @@
 # nib
 
 [![Latest release](https://img.shields.io/github/v/release/morgunosu/nib)](https://github.com/morgunosu/nib/releases/latest)
-[![0.6.1 ZIP downloads](https://img.shields.io/github/downloads/morgunosu/nib/v0.6.1/nib-0.6.1-5b-win-x64.zip?label=0.6.1%20ZIP&color=2ea44f)](https://github.com/morgunosu/nib/releases/tag/v0.6.1)
+[![0.6.2 ZIP downloads](https://img.shields.io/github/downloads/morgunosu/nib/v0.6.2/nib-0.6.2-5b-win-x64.zip?label=0.6.2%20ZIP&color=2ea44f)](https://github.com/morgunosu/nib/releases/tag/v0.6.2)
 [![All release asset downloads](https://img.shields.io/github/downloads/morgunosu/nib/total?label=asset%20downloads)](https://github.com/morgunosu/nib/releases)
 [![README views](https://hits.sh/github.com/morgunosu/nib.svg?label=README%20views&color=64748b)](https://hits.sh/github.com/morgunosu/nib/)
 [![Stars](https://img.shields.io/github/stars/morgunosu/nib?style=flat)](https://github.com/morgunosu/nib/stargazers)
@@ -33,7 +33,23 @@ Replay analysis estimates causes using the replay and beatmap. It can differ fro
 
 ## nib vs OpenTabletDriver
 
-On this PC, nib processed Devocub reports faster under CPU load. OpenTabletDriver's Temporal Resampler had smaller latency spikes than nib's Immediate mode under the same load.
+### Immediate in 0.6.2 vs OTD Temporal Resampler
+
+Under CPU load, all three builds produced a separate cursor output for every measured report. In this test, nib 0.6.2 had no sends taking 1 ms or longer. The change in P99 from 0.6.1 was small.
+
+| Driver | Idle P99 (µs) | Loaded P50 (µs) | Loaded P99 (µs) | Loaded max (µs) | ≥ 1 ms under load |
+|---|---:|---:|---:|---:|---:|
+| nib 0.6.1 | 356.5 | 71.9 | 335.8 | 1,026.2 | 1 / 8,000 |
+| **nib 0.6.2** | **367.8** | **72.6** | **332.7** | **847.5** | **0 / 8,000** |
+| OTD 0.6.8.1 | 790.5 | 149.0 | 861.6 | 2,979.6 | 44 / 8,000 |
+
+Both modes used a 2,000 Hz output setting and different prediction algorithms. Percentiles pool 4,000 reports per driver at idle and 8,000 under load. The same PC ran all tests. Results can vary with Windows scheduling and hardware.
+
+[First series](docs/immediate-first.csv) · [Load confirmation](docs/immediate-load.csv) · [Pooled results](docs/immediate-pooled.csv)
+
+The CSV files label 0.6.1 as `base061`, the 0.6.2 engine as `candidate` and the earlier development baseline as `before`.
+
+### Other filters from the earlier benchmark
 
 **P99 processing time in microseconds** · Lower is better. Each figure is the average of two runs.
 
@@ -44,17 +60,16 @@ On this PC, nib processed Devocub reports faster under CPU load. OpenTabletDrive
 | Radial Follow | 212.3 | 244.5 | 276.3 | 387.4 |
 | Devocub | 243.6 | 1,227.3 | 289.8 | 1,167.7 |
 | Devocub + prediction | 283.9 | 1,240.9 | 256.3 | 1,284.4 |
-| Immediate / Temporal Resampler | 334.9 | 423.1 | 2,913.6 | 613.5 |
 
 With Devocub set to 1,000 Hz and 15 ms smoothing under load, **2,000 of 2,000** reports had a separate cursor output in nib and **1,957 of 2,000** in OTD. A merged output does not imply a lost USB report.
 
 <details>
 <summary>Test setup and limitations</summary>
 
-- A nib 0.6.1 development build and OpenTabletDriver 0.6.8.1 replayed the same synthetic Wacom CTL-472 path at a nominal 1,000 Hz. Each run used 200 warm-up reports and 1,000 measured reports. The second run reversed driver order.
+- Both benchmarks replayed the same synthetic Wacom CTL-472 path at a nominal 1,000 Hz. Each run used 200 warm-up reports and 1,000 measured reports. Driver order alternated between runs. The earlier benchmark used a nib 0.6.1 development build and OTD 0.6.8.1.
 - Timing starts when the generator hands off a report and ends after the first associated Windows <code>SendInput</code> call. It excludes physical input, smoothing lag and display latency. Reports without a separate output are excluded from the percentiles.
 - Idle means no added CPU load. Under load, each available logical processor had a worker computing for 8 ms and requesting 1 ms of sleep. Actual scheduling varied.
-- Radial and Immediate use approximate counterparts. The Immediate results predate two further scheduling changes in 0.6.1. Those changes have yet to be tested together with real Windows output.
+- Radial uses an approximate counterpart. The old Immediate rows in the earlier CSV predate the final 0.6.1 scheduler and are superseded by the separate comparison above.
 - [Per-run measurements](docs/sendinput.csv) include the earlier nib baseline (<code>before</code>), the tested build (<code>after</code>) and OTD (<code>otd</code>). Load is 0 for idle and 1 for added CPU work.
 
 </details>

@@ -11,6 +11,17 @@ namespace nib {
 struct PredictionBudget {
     int64_t resume = 0;
 
+    // A prediction tick that lands too late cannot improve this report.
+    bool schedule(int64_t sample, int64_t period, int64_t tick) const {
+        return sample >= resume && period > 0 && tick > 0 && tick <= period * 3 / 4;
+    }
+
+    void readerDone(int64_t now, int64_t sample, int64_t period, int64_t frequency) {
+        // If real output already took half a report, reserve the following
+        // intervals for real reports until the output path has recovered.
+        if (period > 0 && now - sample >= period / 2) resume = now + frequency / 8;
+    }
+
     bool allows(int64_t now, int64_t sample, int64_t period) const {
         // Leave at least a quarter of the measured report interval for
         // SendInput to finish before the reader needs the same cursor.

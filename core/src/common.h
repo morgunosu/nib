@@ -23,7 +23,7 @@
 namespace nib {
 
 inline constexpr const char* kName = "nib";
-inline constexpr const char* kVersion = "0.6.1";
+inline constexpr const char* kVersion = "0.6.2";
 inline constexpr const char* kCodename = "5b";
 inline constexpr const wchar_t* kPipeName = L"\\\\.\\pipe\\nib-core";
 

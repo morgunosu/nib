@@ -715,6 +715,7 @@ void Engine::process(const uint8_t* buf, int n, int64_t t) {
                 tgtStroke_.store(t, std::memory_order_relaxed);
             tgtSeq_.fetch_add(1, std::memory_order_release);
         }
+        bool wakePrediction = false;
         if (immediate) {
             std::lock_guard lk(outputMu_);
             // Complete publication before entering SendInput. Otherwise the
@@ -724,16 +725,21 @@ void Engine::process(const uint8_t* buf, int n, int64_t t) {
             if (!prev || d >= NoiseModel::kPauseMs) immediateOut_.forget_position();
             if (map_.to_px(float(mx), float(my), px, py) && immediateOut_.move(px, py) && immediateOut_.flush()) {
                 if (debug) sent(h, t);
-                const auto period = int64_t(reportMsAvg_.load(std::memory_order_relaxed) * qpf() / 1000.0);
-                predictionBudget_.complete(qpc(), t, period, qpf());
             }
+            const auto period = int64_t(reportMsAvg_.load(std::memory_order_relaxed) * qpf() / 1000.0);
+            predictionBudget_.readerDone(qpc(), t, period, qpf());
+            const auto tick = int64_t(qpf() / std::max(50.0, live_.rsHz));
+            wakePrediction = live_.rsPredict > 0 && predictionBudget_.schedule(t, period, tick);
+            // Park the timer as well as suppressing its sends. Only a
+            // subsequent eligible report can rearm it after a slow flush.
+            asyncOn_.store(wakePrediction, std::memory_order_release);
         }
         // Publish the timestamp after the target. Pair with the idle flag and recheck in async_run.
         if (async) {
             if (!immediate) lastPen_.store(t, std::memory_order_seq_cst);
             // Publish the new target before rearming the timer.
             if (wasClocked) asyncOn_.store(true, std::memory_order_release);
-            if (immediate || wasClocked || asyncIdle_.load(std::memory_order_seq_cst)) SetEvent(asyncWake_);
+            if (immediate ? wakePrediction : (wasClocked || asyncIdle_.load(std::memory_order_seq_cst))) SetEvent(asyncWake_);
         } else {
             lastPen_.store(t, std::memory_order_relaxed);
             if (map_.to_px(mx, my, px, py)) moved = out_.move(px, py);
@@ -871,7 +877,7 @@ void Engine::async_run() {
             continue;
         }
         if (lp != tt) {
-            // The reader signals after completing every immediate report.
+            // Eligible reports signal on completion. A parked timer rechecks asyncOn_ after the bounded wait.
             if (cfg.immediate && lastPen_.load(std::memory_order_acquire) != tt)
                 WaitForSingleObject(asyncWake_, 1);
             continue;
@@ -942,7 +948,8 @@ void Engine::async_run() {
                     lastPen_.load(std::memory_order_acquire) != lastT ||
                     tgtSeq_.load(std::memory_order_acquire) != seen) continue;
                 const auto reportTicks = int64_t(avg * qpf() / 1000.0);
-                if ((!cfg.immediate || predictionBudget_.allows(qpc(), lastT, reportTicks)) &&
+                if ((!cfg.immediate || (asyncOn_.load(std::memory_order_acquire) &&
+                    predictionBudget_.allows(qpc(), lastT, reportTicks))) &&
                     cfg.map.to_px(ox, oy, px, py)) {
                     const bool moved = cursor.move(px, py);
                     if (cursor.flush() && moved) {

@@ -25,6 +25,10 @@ struct EngineTest {
         Output guard;
         guard.set_screen(1920,1080);
         assert(!guard.move(NAN, 0) && !guard.move(0, INFINITY) && !guard.move(1e100, 1));
+        PredictionBudget parked;
+        assert(parked.schedule(1000, 1000, 500) && !parked.schedule(1000, 1000, 1000));
+        parked.readerDone(1500, 1000, 1000, 1000000);
+        assert(!parked.schedule(126499, 1000, 500) && parked.schedule(126500, 1000, 500));
         PredictionBudget budget;
         assert(budget.allows(1500, 1000, 1000) && !budget.allows(1800, 1000, 1000));
         budget.complete(2100, 1000, 1000, 1000000);
