@@ -1,8 +1,8 @@
 # nib
 
 [![Latest release](https://img.shields.io/github/v/release/morgunosu/nib)](https://github.com/morgunosu/nib/releases/latest)
-[![Windows downloads](https://img.shields.io/github/downloads/morgunosu/nib/v0.6.4/nib-0.6.4-5b-win-x64.zip?label=Windows&color=2ea44f)](https://github.com/morgunosu/nib/releases/download/v0.6.4/nib-0.6.4-5b-win-x64.zip)
-[![Linux downloads](https://img.shields.io/github/downloads/morgunosu/nib/v0.6.4/nib-0.6.4-5b-linux-x86_64.tar.gz?label=Linux&color=64748b)](https://github.com/morgunosu/nib/releases/download/v0.6.4/nib-0.6.4-5b-linux-x86_64.tar.gz)
+[![Windows downloads](https://img.shields.io/github/downloads/morgunosu/nib/latest/*-win-x64.zip?label=Windows&color=2ea44f&cacheSeconds=3600)](https://github.com/morgunosu/nib/releases/download/v0.6.4/nib-0.6.4-5b-win-x64.zip)
+[![Linux downloads](https://img.shields.io/github/downloads/morgunosu/nib/latest/*-linux-x86_64.tar.gz?label=Linux&color=64748b&cacheSeconds=3600)](https://github.com/morgunosu/nib/releases/download/v0.6.4/nib-0.6.4-5b-linux-x86_64.tar.gz)
 [![All release asset downloads](https://img.shields.io/github/downloads/morgunosu/nib/total?label=asset%20downloads)](https://github.com/morgunosu/nib/releases)
 [![README views](https://hits.sh/github.com/morgunosu/nib.svg?label=README%20views&color=64748b)](https://hits.sh/github.com/morgunosu/nib/)
 [![Stars](https://img.shields.io/github/stars/morgunosu/nib?style=flat)](https://github.com/morgunosu/nib/stargazers)
