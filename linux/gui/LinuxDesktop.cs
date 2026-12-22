@@ -157,7 +157,7 @@ public sealed partial class Core
                 LinuxDesktop.Child=null;
                 try {p.StandardInput.Close(); if(!p.HasExited) await p.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(2));}
                 catch(TimeoutException) { if(!p.HasExited)p.Kill(); }
-                catch(InvalidOperationException) { }
+                catch(Exception ex) when(ex is InvalidOperationException or IOException) { }
                 Connected=false; Tablet=null; Profile=null; previewing=false; heatRequests.Cancel();
                 TabletChanged?.Invoke(); ConnectionChanged?.Invoke(); NoteProfile();
             }

@@ -15,7 +15,7 @@
 #include <filesystem>
 
 using namespace pen;
-namespace {
+namespace gui_platform {
 volatile sig_atomic_t stop;
 void signalStop(int) { stop=1; }
 int checked(int r,const char* msg) {
@@ -103,6 +103,7 @@ int listPens() {
 }
 }
 
+using namespace gui_platform;
 #include "desktop.hpp"
 
 int main(int argc,char** argv) try {

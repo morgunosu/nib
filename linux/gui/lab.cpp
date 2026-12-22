@@ -35,7 +35,8 @@ extern "C" Lab* lab_create(int x,int y,int width,int height,char* pixels) {
     XFreeCursor(d,cursor); XFreePixmap(d,pix);
     XMapRaised(d,a->w);
     XSetInputFocus(d,a->w,RevertToPointerRoot,CurrentTime);
-    XSync(d,False);
+    // Mapping can queue a transient FocusOut before our own FocusIn.
+    XSync(d,True);
     return a.release();
 }
 extern "C" void lab_close(Lab* a){delete a;}
@@ -43,7 +44,12 @@ extern "C" int lab_stop(Lab* a){
     while(XPending(a->d)){
         XEvent e{};
         XNextEvent(a->d,&e);
-        if(e.type==FocusOut || (e.type==KeyPress && XLookupKeysym(&e.xkey,0)==XK_Escape)) return 1;
+        if(e.type==KeyPress && XLookupKeysym(&e.xkey,0)==XK_Escape) return 1;
+        if(e.type==FocusOut && e.xfocus.mode==NotifyNormal) {
+            Window active; int revert;
+            XGetInputFocus(a->d,&active,&revert);
+            if(active!=a->w && active!=PointerRoot && active!=None) return 1;
+        }
     }
     return 0;
 }

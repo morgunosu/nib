@@ -45,7 +45,11 @@ public partial class App : Application
 #endif
             ListenForShowRequests();
             _ = Core.I.Run();  // connects to (and if needed starts) the core, window or not
-            if (!Program.StartInTray || OperatingSystem.IsLinux() && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS"))) ShowMain();
+            if (!Program.StartInTray
+#if NIB_LINUX
+                || !LinuxDesktop.HasTray
+#endif
+            ) ShowMain();
             else if (!Program.SelfTest) DispatcherTimer.RunOnce(TrimIfHidden, TimeSpan.FromSeconds(20));  // autostart: start-up's memory back
         }
         base.OnFrameworkInitializationCompleted();

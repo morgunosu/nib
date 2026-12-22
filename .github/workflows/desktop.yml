@@ -36,7 +36,8 @@ jobs:
           NIB_SNAP_LAB=1 timeout 200s xvfb-run -a -s '-screen 0 1280x720x24' ./nib-linux/nib
           cat screens/snap-result.txt
           grep -q "fps on the x11 cpu" screens/snap-result.txt
-          ! grep -Eq "no outcome|stopped early" screens/snap-result.txt
+          ! grep -Eq "no outcome|stopped early|matched rounds: failed" screens/snap-result.txt
+          grep -Eq 'nib jumps: .*x 1\.1[0-4][0-9] y 1\.0[4-8][0-9] rotation [34]\.' screens/snap-result.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

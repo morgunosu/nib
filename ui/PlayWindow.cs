@@ -194,7 +194,7 @@ public sealed class PlayWindow
             while (!stop)
             {
 #if NIB_LINUX
-                if (linux.Cancelled()) break;
+                if (linux.Cancelled()) { if (Program.SelfTest) Console.Error.WriteLine("lab lost focus"); break; }
 #else
                 Win.Pump();
 #endif
@@ -232,6 +232,7 @@ public sealed class PlayWindow
         catch (Exception e)
         {
             // a bug here ends the test, never nib
+            if (Program.SelfTest) Console.Error.WriteLine(e);
             error = e.Message;
         }
         finally
