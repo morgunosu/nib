@@ -134,6 +134,10 @@ public sealed partial class Core
         var simulated=Program.SelfTest && Environment.GetEnvironmentVariable("NIB_TEST_ENGINE")=="1";
         var config=simulated ? Path.Combine(Environment.GetEnvironmentVariable("NIB_SNAP")!,"test-config") : LinuxDesktop.Config;
         Directory.CreateDirectory(config);
+        // Keep one invisible screen observer alive through tray starts and window recreation.
+        var observer = new Window();
+        LinuxScreens(observer);
+        observer.Screens.Changed += (_,_) => LinuxScreens(observer);
         while(true)
         {
             if(UserStopped) {await startRequest.WaitAsync();continue;}

@@ -153,12 +153,6 @@ public sealed class MainWindow : Window
         KeyDown += OnKey;
         Opened += (_, _) =>
         {
-#if NIB_LINUX
-            if (!Program.SelfTest) {
-                Core.I.LinuxScreens(this);
-                Screens.Changed += (_,_)=> Core.I.LinuxScreens(this);
-            }
-#endif
             if (Environment.GetEnvironmentVariable("NIB_SNAP") is { Length: > 0 } dir) _ = Snapshot(dir);
         };
         Closed += (_, _) =>

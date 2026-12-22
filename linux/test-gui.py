@@ -35,6 +35,7 @@ heat 43""")
     assert 'ok save' in s and 'trace-end' in s
     assert len(s.split('trace-begin\n')[1].split('trace-end')[0].splitlines())==1000
     assert ' 1000 42\n' in s and 'heat-begin 96 60 0 0 43' in s
+    assert 'active-ms 999\ntrail ' in s and 'active-ms 0\nheat-end' in s
     assert "profile-begin saved" in run("reload\nnoise-reset")
     for mode in ("filter.devocub on 15 1000 3 1 0 1", "filter.resample on 1000 0.5"):
         s = run("profile-begin\n"+mode+"\nprofile-end\nsimulate")
