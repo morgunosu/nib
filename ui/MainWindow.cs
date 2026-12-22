@@ -376,6 +376,13 @@ public sealed class MainWindow : Window
     {
         Directory.CreateDirectory(dir);
         await Task.Delay(3500);
+#if NIB_LINUX
+        if(Environment.GetEnvironmentVariable("NIB_TEST_ENGINE")=="1"){
+            await Core.I.VerifyLinux();
+            App.Me.Quit(true);
+            return;
+        }
+#endif
 
         void Save(Visual v, string name, double w, double h)
         {

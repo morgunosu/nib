@@ -98,16 +98,49 @@ public sealed partial class Core
         ScreenChanged?.Invoke();
         if (writer!=null) _=Send($"desktop {Screen.W} {Screen.H}");
     }
+    internal async Task VerifyLinux()
+    {
+        if(!Program.SelfTest||Environment.GetEnvironmentVariable("NIB_TEST_ENGINE")!="1")return;
+        if(Profile==null || Tablet?.Name!="test pen") throw new Exception("test core not connected");
+        Profile.Tablet.Rot=180;
+        Profile.RsOn=Profile.RsImmediate=true;
+        Profile.RsHz=2000;
+        await Save();
+        await Task.Delay(250);
+        if(!ProfileSaved)throw new Exception("save failed");
+        Profile.Tablet.Rot=0;
+        await Reload();
+        await Task.Delay(250);
+        if(Profile?.Tablet.Rot!=180)throw new Exception("reload failed");
+        var edited=Profile.Clone();
+        edited.Tablet.Rot=0;
+        await Preview(edited);
+        await EndPreview();
+        var trace=RecordPen();
+        await Send("simulate");
+        var result=await trace;
+        if(result.Count!=1000) throw new Exception($"trace length {result.Count}");
+        var got=new TaskCompletionSource<long>();
+        void Check(HeatInfo h)=>got.TrySetResult(h.Total);
+        Heat+=Check;
+        try {
+            await RequestHeat();
+            if(await got.Task.WaitAsync(TimeSpan.FromSeconds(3))!=1000)throw new Exception("heat failed");
+        } finally {Heat-=Check;}
+        File.WriteAllText(Path.Combine(Environment.GetEnvironmentVariable("NIB_SNAP")!,"engine-ok.txt"),"profile save/reload, preview, trace and heat passed");
+    }
     private async Task RunLinux()
     {
-        Directory.CreateDirectory(LinuxDesktop.Config);
+        var simulated=Program.SelfTest && Environment.GetEnvironmentVariable("NIB_TEST_ENGINE")=="1";
+        var config=simulated ? Path.Combine(Environment.GetEnvironmentVariable("NIB_SNAP")!,"test-config") : LinuxDesktop.Config;
+        Directory.CreateDirectory(config);
         while(true)
         {
             if(UserStopped) {await startRequest.WaitAsync();continue;}
             using var p=new Process();
             p.StartInfo=new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory,"nib-linux")) {
                 UseShellExecute=false, RedirectStandardInput=true, RedirectStandardOutput=true, RedirectStandardError=true,
-                ArgumentList={"--gui",LinuxDesktop.Config,Screen.W.ToString(),Screen.H.ToString()} };
+                ArgumentList={simulated?"--gui-test":"--gui",config,Screen.W.ToString(),Screen.H.ToString()} };
             p.ErrorDataReceived+=(_,a)=>{if(a.Data is { } msg) Ui(()=>Say(msg,Level.Warning));};
             try {
                 p.Start();

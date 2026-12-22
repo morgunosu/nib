@@ -45,7 +45,7 @@ public sealed class DebugPage : Section
         hzRow.Spacing = 10;
         percentiles = Ui.T("waiting for movement");
         var left = Ui.Col(hzRow, graph, Ui.T("interval jitter  ·  standard deviation", "dim"), jitter,
-            Ui.H("hid read to sendinput   /   p99"), delay, percentiles, stats);
+            Ui.H(OperatingSystem.IsLinux() ? "evdev read to uinput   /   p99" : "hid read to sendinput   /   p99"), delay, percentiles, stats);
         ToolTip.SetTip(delay, "last second, first successful cursor send per report. includes scheduling, excludes usb, game and display. duplicate or superseded positions may have no send.");
         left.Width = 520;
 

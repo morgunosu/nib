@@ -53,6 +53,7 @@ public sealed class TrayPopup : Window
         // a click anywhere else closes it, also when windows did not let it take the focus
         outside.Tick += (_, _) =>
         {
+            if (!OperatingSystem.IsWindows()) return;
             if ((GetAsyncKeyState(0x01) & 0x8000) == 0 && (GetAsyncKeyState(0x02) & 0x8000) == 0) return;  // no button down
             if (!GetCursorPos(out var pt)) return;
             double k = DesktopScaling;

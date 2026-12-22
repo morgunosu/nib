@@ -206,6 +206,7 @@ public sealed partial class StatsPage : Section
             : chosen != null ? $"the folder you chose ({chosen}) is not there or holds no osu!: this is the one nib found itself."
             : dir != null ? "found by nib: where osu!'s registry entry points (the one osu:// links open), else %LOCALAPPDATA%\\osu!."
             : "nib looked where osu!'s registry entry points and in %LOCALAPPDATA%\\osu!: no osu!stable there.";
+        if (OperatingSystem.IsLinux()) how = "select your osu!stable folder in your Wine prefix.";
         ToolTip.SetTip(path, how + " replays come from its Data\\r, maps from osu!.db and Songs.");
         var change = Ui.B(dir == null ? "choose the osu! folder" : "change", () => _ = PickOsuFolder(), dir == null ? "primary" : null);
         ToolTip.SetTip(change, "the folder osu!stable is in, the one with osu!.exe (its Songs or Data\\r work too)");
@@ -1362,7 +1363,7 @@ public sealed partial class StatsPage : Section
         var secretRow = Ui.Row(secret, Ui.T(hasSecret ? "saved" : "", "dim"));
         secretRow.HorizontalAlignment = HorizontalAlignment.Left;
         secret.TextChanged += (_, _) => secretDraft = secret.Text ?? "";
-        ToolTip.SetTip(secret, "windows' credential manager keeps it (\"" + SecretStore.Target + "\"), not a file. nib never shows it again.");
+        ToolTip.SetTip(secret, OperatingSystem.IsLinux() ? "stored in the desktop keyring with secret-tool" : "windows' credential manager keeps it (\"" + SecretStore.Target + "\"), not a file. nib never shows it again.");
         var user = new TextBox { Text = form.User, Width = 200, PlaceholderText = r?.Player is { Length: > 0 } p ? p : "your osu! name", HorizontalAlignment = HorizontalAlignment.Left };
         user.TextChanged += (_, _) => form.User = user.Text ?? "";
         ToolTip.SetTip(user, "your osu! name or your user id" + (r?.Player is { Length: > 0 } pl ? $" (your replays say \"{pl}\")" : ""));

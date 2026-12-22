@@ -28,6 +28,15 @@ jobs:
           test "$(find screens -name '*.png' | wc -l)" -ge 7
           NIB_SNAP_FILTERS=1 timeout 30s xvfb-run -a ./nib-linux/nib
           test -s screens/filters-1120.png
+          NIB_SNAP_AREA=1 NIB_SNAP_THEME=1 timeout 45s xvfb-run -a ./nib-linux/nib
+          cat screens/heat-result.txt
+          ! grep -q False screens/heat-result.txt
+          NIB_SNAP_OFFLINE=0 NIB_TEST_ENGINE=1 timeout 35s xvfb-run -a ./nib-linux/nib
+          test -s screens/engine-ok.txt
+          NIB_SNAP_LAB=1 timeout 200s xvfb-run -a -s '-screen 0 1280x720x24' ./nib-linux/nib
+          cat screens/snap-result.txt
+          grep -q "fps on the x11 cpu" screens/snap-result.txt
+          ! grep -Eq "no outcome|stopped early" screens/snap-result.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
