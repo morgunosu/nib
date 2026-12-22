@@ -49,10 +49,10 @@ public sealed class DebugPage : Section
         ToolTip.SetTip(delay, "last second, first successful cursor send per report. includes scheduling, excludes usb, game and display. duplicate or superseded positions may have no send.");
         left.Width = 520;
 
-        var autostart = Ui.Check("start nib with windows (tray icon + core)", () => CoreHost.AutostartEnabled, on =>
+        var autostart = Ui.Check("start nib at login (tray icon + core)", () => CoreHost.AutostartEnabled, on =>
         {
             CoreHost.SetAutostart(on);
-            Core.I.Say(on ? "nib starts with windows, in the tray" : "nib autostart removed");
+            Core.I.Say(on ? "nib starts at login, in the tray" : "nib autostart removed");
         });
         var coreButtons = Core.I.UserStopped
             ? Ui.Row(Ui.B("start core", () => { Core.I.StartCore(); Rebuild(); }, "primary"))
@@ -225,6 +225,7 @@ public static class Display
 
     public static (int W, int H, int Hz, int MaxHz) Mode()
     {
+        if (!OperatingSystem.IsWindows()) return (Core.I.Screen.W, Core.I.Screen.H, 0, 0);
         var cur = new DevMode { Size = (short)System.Runtime.InteropServices.Marshal.SizeOf<DevMode>() };
         if (!EnumDisplaySettingsW(null, -1, ref cur)) return (0, 0, 0, 0);  // ENUM_CURRENT_SETTINGS
         int max = cur.DisplayFrequency;

@@ -30,7 +30,6 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.2" />
-    <!-- nib ships only for Windows. The desktop metapackage also pulls in X11, D-Bus and macOS. -->
     <PackageReference Include="Avalonia.Win32" Version="12.2.2" />
     <PackageReference Include="Avalonia.Skia" Version="12.2.2" />
     <PackageReference Include="Avalonia.HarfBuzz" Version="12.2.2" />
@@ -48,12 +47,23 @@
     <DebugType>none</DebugType>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(LinuxGui)' == 'true'">
+    <DefineConstants>$(DefineConstants);NIB_LINUX</DefineConstants>
+    <PublishSingleFile>false</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>false</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(LinuxGui)' == 'true'">
+    <PackageReference Include="Avalonia.X11" Version="12.2.2" />
+    <Compile Include="../linux/gui/*.cs" />
+  </ItemGroup>
+
   <!-- the C++ core rides inside nib.exe; at runtime it is unpacked to %LOCALAPPDATA%\nib\core and runs as its own process -->
   <PropertyGroup>
     <CoreBinary Condition="'$(CoreBinary)' == ''">..\core\build\nib-core.exe</CoreBinary>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="$(CoreBinary)" LogicalName="nib-core.exe" Condition="Exists('$(CoreBinary)')" />
+    <EmbeddedResource Include="$(CoreBinary)" LogicalName="nib-core.exe" Condition="'$(LinuxGui)' != 'true' and Exists('$(CoreBinary)')" />
   </ItemGroup>
 
 </Project>

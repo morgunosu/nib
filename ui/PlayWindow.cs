@@ -150,6 +150,19 @@ public sealed class PlayWindow
         PlayOutcome? outcome = null;
         try
         {
+#if NIB_LINUX
+            var mon=screen.Monitors.FirstOrDefault(m=>display.X>=m.X && display.X<m.X+m.W && display.Y>=m.Y && display.Y<m.Y+m.H)
+                ?? screen.Monitors.First();
+            int w=mon.W,h=mon.H;
+            int leftPx=screen.X+mon.X, topPx=screen.Y+mon.Y;
+            var linux=new LinuxLab(leftPx,topPx,w,h);
+            surface=linux;
+            renderer=linux.Name;
+            scene=new PlayScene(judge,face,set.Title);
+            scene.Layout(w,h,1);
+            var (left,top,scale)=Osu.Playfield(w,h);
+            (pxLeft,pxTop,pxScale)=(leftPx+left,topPx+top,scale);
+#else
             Win.SetThreadDpiAwarenessContext(-4);  // per monitor v2: physical px everywhere
             var at = new Win.Point { X = (int)(screen.X + display.X), Y = (int)(screen.Y + display.Y) };
             var mi = new Win.MonitorInfo { Size = Marshal.SizeOf<Win.MonitorInfo>() };
@@ -165,6 +178,7 @@ public sealed class PlayWindow
             var (left, top, scale) = Osu.Playfield(w, h);
             (pxLeft, pxTop, pxScale) = (rect.Left + left, rect.Top + top, scale);
             Win.Show(hwnd);
+#endif
 
             watch.Start();
             real.Start();
@@ -179,7 +193,11 @@ public sealed class PlayWindow
             double fps = 0, fpsSince = 0, lastFrame = 0;
             while (!stop)
             {
+#if NIB_LINUX
+                if (linux.Cancelled()) break;
+#else
                 Win.Pump();
+#endif
                 double now = Now();
                 Rounds(now, scene);
                 int count = sampler.Count;
@@ -379,10 +397,15 @@ public sealed class PlayWindow
 
         private void Loop()
         {
+#if NIB_LINUX
+            var xd=LinuxLab.XOpenDisplay(0);
+            if (xd==0) return;
+#else
             Win.SetThreadDpiAwarenessContext(-4);
             nint timer = CreateWaitableTimerExW(0, null, 2 /* high resolution */, 0x1F0003);
             bool coarse = timer == 0;
             if (coarse) timeBeginPeriod(1);
+#endif
             var clock = Stopwatch.StartNew();
             double next = 1, lastX = double.NaN, lastY = double.NaN, lastT = double.MinValue;
             try
@@ -390,6 +413,9 @@ public sealed class PlayWindow
                 while (!stop)
                 {
                     double wait = next - clock.Elapsed.TotalMilliseconds;
+#if NIB_LINUX
+                    if(wait>0) Thread.Sleep(1);
+#else
                     if (coarse) Thread.Sleep(1);
                     else if (wait > 0.02)
                     {
@@ -397,15 +423,20 @@ public sealed class PlayWindow
                         SetWaitableTimer(timer, ref due, 0, 0, 0, false);
                         WaitForSingleObject(timer, 20);
                     }
+#endif
                     next = Math.Max(next + 1, clock.Elapsed.TotalMilliseconds + 0.2);
                     Interlocked.Increment(ref wakes);
                     double t = now(), x, y;
                     if (fake != null) (x, y) = fake(t);
                     else
                     {
+#if NIB_LINUX
+                        if (!LinuxLab.Position(xd,out x,out y)) continue;
+#else
                         if (!GetCursorPos(out var p)) continue;
                         x = p.X;
                         y = p.Y;
+#endif
                     }
                     if (x == lastX && y == lastY && t - lastT < 20) continue;
                     int i = count;
@@ -417,8 +448,12 @@ public sealed class PlayWindow
             }
             finally
             {
+#if NIB_LINUX
+                LinuxLab.XCloseDisplay(xd);
+#else
                 if (timer != 0) CloseHandle(timer);
                 if (coarse) timeEndPeriod(1);
+#endif
             }
         }
 

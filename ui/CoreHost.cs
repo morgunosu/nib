@@ -125,6 +125,9 @@ public static class CoreHost
     /// <summary>pid and memory of the running core, for the tray window and the debug page.</summary>
     public static (int Pid, double WorkingSetMb, double PrivateMb, string Priority, int Threads, TimeSpan Cpu)? Info()
     {
+#if NIB_LINUX
+        return LinuxDesktop.Info();
+#else
         var ps = Process.GetProcessesByName(ProcessName);
         try
         {
@@ -142,6 +145,7 @@ public static class CoreHost
         {
             foreach (var p in ps) p.Dispose();
         }
+#endif
     }
 
     /// <summary>Hard stop, for when the core does not answer "quit" over the pipe.</summary>
@@ -202,11 +206,18 @@ public static class CoreHost
     // ------------------------------------------------------------------------------------------ autostart
 
     public static bool AutostartEnabled =>
+#if NIB_LINUX
+        File.Exists(LinuxDesktop.Autostart);
+#else
         OperatingSystem.IsWindows() && Registry.CurrentUser.OpenSubKey(RunKey)?.GetValue("nib") != null;
 
+#endif
     /// <summary>Starts nib.exe --tray with windows: the tray icon comes up and starts the core.</summary>
     public static void SetAutostart(bool on)
     {
+#if NIB_LINUX
+        LinuxDesktop.SetAutostart(on);
+#else
         if (!OperatingSystem.IsWindows()) return;
         using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
         if (key == null) return;
@@ -216,6 +227,7 @@ public static class CoreHost
             if (key.GetValue("nib") as string != command) key.SetValue("nib", command);  // written only when it changes
         }
         else key.DeleteValue("nib", throwOnMissingValue: false);
+#endif
     }
 
     /// <summary>The folder may have moved since autostart was set: point it at the nib.exe running now.</summary>

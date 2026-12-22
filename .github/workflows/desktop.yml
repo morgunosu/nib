@@ -1,0 +1,46 @@
+name: Linux desktop
+on:
+  push:
+    paths: ['linux/**','ui/**','core/src/**','.github/workflows/desktop.yml']
+  pull_request:
+    paths: ['linux/**','ui/**','core/src/**','.github/workflows/desktop.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: sudo apt-get update && sudo apt-get install -y libx11-dev xvfb xauth libfontconfig1 libice6 libsm6 libxrandr2 libxi6
+      - run: bash linux/build-gui.sh "$PWD/nib-linux"
+      - name: Render the shared interface on X11
+        run: |
+          mkdir -p "$PWD/test-home" "$PWD/screens"
+          export HOME="$PWD/test-home" NIB_SNAP_OFFLINE=1 NIB_SNAP="$PWD/screens"
+          timeout 100s xvfb-run -a -s '-screen 0 1920x1080x24' ./nib-linux/nib
+          test "$(find screens -name '*.png' | wc -l)" -ge 7
+          NIB_SNAP_FILTERS=1 timeout 30s xvfb-run -a ./nib-linux/nib
+          test -s screens/filters-1120.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-tests
+          path: |
+            screens/
+            test-home/.local/share/nib/ui-crash.log
+      - name: Package desktop and CLI
+        run: |
+          git archive --format=tar.gz --prefix=nib/ -o nib-linux/source.tar.gz HEAD
+          tar -czf nib-desktop-linux-x86_64.tar.gz nib-linux
+          sha256sum nib-desktop-linux-x86_64.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nib-desktop-linux-x86_64
+          path: nib-desktop-linux-x86_64.tar.gz

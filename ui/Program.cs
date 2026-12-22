@@ -29,7 +29,7 @@ internal static class Program
         AppDomain.CurrentDomain.UnhandledException += (_, e) => NoteCrash(e.ExceptionObject);
         var suffix = SelfTest ? "-snap" : "";
         // one nib per user session: starting it again (desktop icon, autostart) brings up the running one
-        using var single = new Mutex(true, InstanceName + suffix, out bool first);
+        using var single = new Mutex(true, (OperatingSystem.IsWindows() ? InstanceName : "nib-"+Environment.UserName) + suffix, out bool first);
         if (!first)
         {
             if (!args.Contains("--tray") && OperatingSystem.IsWindows() && EventWaitHandle.TryOpenExisting(ShowName + suffix, out var show))
@@ -37,8 +37,18 @@ internal static class Program
                 show.Set();
                 show.Dispose();
             }
+#if NIB_LINUX
+            if (!args.Contains("--tray")) LinuxDesktop.ShowExisting();
+#endif
             return 0;
         }
+#if NIB_LINUX
+        ProfileJournal.ReadOnly = SelfTest;
+        StatsStore.ReadOnly = SelfTest && Environment.GetEnvironmentVariable("NIB_STATS_DIR") is not { Length: > 0 };
+        StartInTray = args.Contains("--tray");
+        return AppBuilder.Configure<App>().UseX11().UseSkia().UseHarfBuzz()
+            .StartWithClassicDesktopLifetime(args, ShutdownMode.OnExplicitShutdown);
+#else
         ShowRequest = new EventWaitHandle(false, EventResetMode.AutoReset, ShowName + suffix);
         ProfileJournal.ReadOnly = SelfTest;
         StatsStore.ReadOnly = SelfTest && Environment.GetEnvironmentVariable("NIB_STATS_DIR") is not { Length: > 0 };  // a test store of its own may be written
@@ -52,6 +62,7 @@ internal static class Program
             .UseHarfBuzz()
             .With(new Win32PlatformOptions { RenderingMode = [gpu ? Win32RenderingMode.AngleEgl : Win32RenderingMode.Software] })
             .StartWithClassicDesktopLifetime(args, ShutdownMode.OnExplicitShutdown);
+#endif
     }
 
     private static void NoteCrash(object error)

@@ -87,6 +87,10 @@ public static class SecretStore
 
     public static void Save(string user, string secret, string target = Target)
     {
+#if NIB_LINUX
+        LinuxDesktop.Secret("store",target,Convert.ToBase64String(Encoding.UTF8.GetBytes(user+"\n"+secret)));
+        return;
+#else
         var blob = Encoding.Unicode.GetBytes(secret);
         IntPtr blobPtr = Marshal.AllocHGlobal(Math.Max(1, blob.Length)), targetPtr = Marshal.StringToHGlobalUni(target), userPtr = Marshal.StringToHGlobalUni(user);
         try
@@ -107,11 +111,18 @@ public static class SecretStore
             Marshal.FreeHGlobal(targetPtr);
             Marshal.FreeHGlobal(userPtr);
         }
+#endif
     }
 
     /// <summary>The user name and secret stored under target, null when there is none.</summary>
     public static (string User, string Secret)? Load(string target = Target)
     {
+#if NIB_LINUX
+        var result=LinuxDesktop.Secret("lookup",target);
+        if (string.IsNullOrWhiteSpace(result)) return null;
+        var pair=Encoding.UTF8.GetString(Convert.FromBase64String(result)).Split('\n',2);
+        return pair.Length==2 ? (pair[0],pair[1]) : null;
+#else
         if (!CredRead(target, CredTypeGeneric, 0, out var ptr)) return null;
         try
         {
@@ -124,9 +135,14 @@ public static class SecretStore
         {
             CredFree(ptr);
         }
+#endif
     }
-
-    public static bool Delete(string target = Target) => CredDelete(target, CredTypeGeneric, 0);
+    public static bool Delete(string target = Target) =>
+#if NIB_LINUX
+        LinuxDesktop.Secret("clear",target)!=null;
+#else
+        CredDelete(target, CredTypeGeneric, 0);
+#endif
 }
 
 /// <summary>Reading the osu! api's json: missing or null fields give 0, NaN, "" or null instead of throwing.</summary>

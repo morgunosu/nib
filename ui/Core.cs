@@ -12,11 +12,13 @@ public enum Level { Info, Warning, Error }
 /// Lives as long as nib does (window open or only the tray icon). The core is its own process: closing nib leaves
 /// it running, so the pen keeps working while you play.
 /// </summary>
-public sealed class Core
+public sealed partial class Core
 {
     public static Core I { get; } = new();
 
+#if !NIB_LINUX
     private NamedPipeClientStream? pipe;
+#endif
     private StreamWriter? writer;
     private readonly SemaphoreSlim writeLock = new(1, 1);
     private readonly DispatcherTimer sendTimer, journalTimer;
@@ -116,6 +118,10 @@ public sealed class Core
             ReportMs = 1.0;
             return;
         }
+#if NIB_LINUX
+        await RunLinux();
+        return;
+#else
         // older nib's core (nibd.exe) out of the way, this build's core unpacked: off the ui thread, it can take a second
         await Task.Run(() =>
         {
@@ -171,6 +177,7 @@ public sealed class Core
             else Say("core disconnected, reconnecting", Level.Warning);
             await Task.Delay(UserStopped ? 200 : 800);
         }
+#endif
     }
 
     /// <summary>Stops the core (it saves what it learned first) and keeps it stopped.</summary>
@@ -179,7 +186,7 @@ public sealed class Core
         UserStopped = true;
         ConnectionChanged?.Invoke();
         await Send("quit");
-        await Task.Run(() => CoreHost.Kill(TimeSpan.FromSeconds(3)));
+        if (OperatingSystem.IsWindows()) await Task.Run(() => CoreHost.Kill(TimeSpan.FromSeconds(3)));
     }
 
     public void StartCore()
@@ -207,7 +214,7 @@ public sealed class Core
             }
     }
 
-    private async Task ReadLoop(NamedPipeClientStream p)
+    private async Task ReadLoop(Stream p)
     {
         using var reader = new StreamReader(p, Encoding.UTF8);
         List<string>? block = null;

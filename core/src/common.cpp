@@ -1,5 +1,6 @@
 #include "common.h"
 
+#ifdef _WIN32
 #include <shlobj.h>
 
 namespace nib {
@@ -45,6 +46,9 @@ std::wstring state_dir() {
     return d;
 }
 
+#else
+namespace nib {
+#endif
 std::vector<std::string> split_ws(std::string_view s) {
     std::vector<std::string> out;
     size_t i = 0;

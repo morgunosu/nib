@@ -5,7 +5,7 @@ namespace Nib;
 // Only materialised values leave the Realm thread. The files store is content-addressed.
 internal sealed class Lazer
 {
-    internal static string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "osu");
+    internal static string Root = Path.Combine(Environment.GetFolderPath(OperatingSystem.IsLinux() ? Environment.SpecialFolder.LocalApplicationData : Environment.SpecialFolder.ApplicationData), "osu");
     static string Database => Path.Combine(Root, "client.realm");
     internal static bool Installed => File.Exists(Database);
     internal static string? FilePath(string hash) => hash.Length == 64 && hash.All(char.IsAsciiHexDigit)
