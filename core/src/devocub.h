@@ -14,6 +14,29 @@
 
 namespace nib {
 
+// At matching input/output rates two independent clocks periodically cross:
+// one sample gets two ticks, the next none. Detect a stable cadence over
+// multiple intervals, not one USB packet (700 Hz also has 1 ms intervals).
+struct DevocubClock {
+    unsigned intervals = 0;
+    double sum = 0;
+    bool matched = false;
+
+    bool observe(double dtMs, double periodMs) {
+        if (!(dtMs > 0) || dtMs >= 30.0 || !(periodMs > 0)) {
+            *this = {};
+            return false;
+        }
+        sum += dtMs;
+        if (++intervals == 64) {
+            matched = std::abs(sum / (64 * periodMs) - 1) <= (matched ? 0.035 : 0.015);
+            intervals = 0;
+            sum = 0;
+        }
+        return matched;
+    }
+};
+
 struct Devocub {
     // settings (same names and defaults as the OTD plugin)
     float latency = 2, frequency = 1000;
@@ -100,7 +123,8 @@ struct Devocub {
         // Negative bases with fractional powers used to poison every later tick.
         float base = distance + offsetX;
         if (base < 0 && strength != std::trunc(strength)) base = 0;
-        float wm = multiplier == 0 ? 0 : std::pow(base, -strength) * multiplier;
+        float wm = 0;
+        if (multiplier != 0) wm = std::pow(base, -strength) * multiplier;
         wm += offsetY;
         wm = wm > 0 ? std::min(1.f, weight / wm) : 1.f;
         px += dx * wm;

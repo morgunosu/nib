@@ -13,8 +13,8 @@ using Nib.Pages;
 namespace Nib;
 
 /// <summary>
-///  [nib] nib 0.6.0 5b | Wacom CTL-472 [detect] 133 Hz -> 1000           core 0.5.0 4b
-///  ! another driver also drives the tablet  [stop it] [no autostart]
+///  [nib] nib 0.6.1 5b | Wacom CTL-472 [detect] 133 Hz -> 1000           core 0.5.0 4b
+///  ! OpenTabletDriver.Daemon.exe also drives the tablet  [stop it] [no autostart]
 ///  [1 area] 2 buttons 3 filters 4 lab 5 stats 6 debug 7 presets 8 log
 ///  ...
 ///  status                                                  * unsaved [revert] [save]
@@ -89,7 +89,7 @@ public sealed class MainWindow : Window
         {
             tabletLabel.Text = c.Tablet?.Name ?? (c.Connected ? "no tablet" : "-");
             tabletLabel.Foreground = c.Tablet == null ? Ui.Warn : Ui.Fg;
-            if (c.Tablet is { Verified: false }) c.Say($"{c.Tablet.Name}: this model has not been tested with nib yet", Level.Warning);
+            if (c.Tablet is { Verified: false }) c.Say($"{c.Tablet.Name}: from OpenTabletDriver's list, not tested with nib on this model yet", Level.Warning);
             UpdateCoreLabel();
         };
         Action onDirty = () => dirtyLabel.Text = c.Dirty ? "* unsaved " : "";
@@ -280,19 +280,33 @@ public sealed class MainWindow : Window
         conflictBar.Child = row;
     }
 
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int MessageBoxW(IntPtr owner, string text, string caption, uint flags);
+
     private static void StopConflicts()
     {
         foreach (var exe in Core.I.Conflicts)
         {
+            if (exe.ToLowerInvariant() is not ("opentabletdriver.daemon.exe" or "wtabletservicepro.exe" or
+                "wtabletservicecon.exe" or "wacom_tablet.exe" or "pen_tablet.exe" or "tabletdriverservice.exe" or
+                "huiontablet.exe" or "pentabletservice.exe" or "pentablet.exe" or "tabletdriver.exe" or "tabletdrivergui.exe")) continue;
             var name = Path.GetFileNameWithoutExtension(exe);
             var related = name.StartsWith("OpenTabletDriver", StringComparison.OrdinalIgnoreCase)
                 ? new[] { "OpenTabletDriver.UX.Wpf", name } // otd's ui would restart its daemon
                 : new[] { name };
             foreach (var n in related)
                 foreach (var p in Process.GetProcessesByName(n))
-                    try { p.Kill(); } catch (Exception e) { Core.I.Say($"could not stop {n}: {e.Message}", Level.Error); }
+                    using (p)
+                    try
+                    {
+                        var path = p.MainModule?.FileName;
+                        if (path == null || !string.Equals(Path.GetFileName(path), n + ".exe", StringComparison.OrdinalIgnoreCase)
+                            || !CoreHost.Matches(p, path)) continue;
+                        if (MessageBoxW(IntPtr.Zero, $"stop process {p.Id}?\n{path}", "nib", 0x124) == 6 &&
+                            CoreHost.Matches(p, path)) p.Kill();
+                    } catch (Exception e) { Core.I.Say($"could not stop {n}: {e.Message}", Level.Error); }
         }
-        Core.I.Say("stopped. the core re-checks in a few seconds");
+        Core.I.Say("the core re-checks in a few seconds");
         _ = Core.I.Detect();
     }
 
@@ -670,6 +684,23 @@ public sealed class MainWindow : Window
             }
             checks.Add($"chart errors {Chart.RenderFailures}");
             File.WriteAllLines(Path.Combine(dir, "stats-panes.txt"), checks);
+            App.Me.Quit(stopCore: false);
+            return;
+        }
+
+        if (Environment.GetEnvironmentVariable("NIB_SNAP_OFFLINE") == "1" &&
+            Environment.GetEnvironmentVariable("NIB_SNAP_FILTERS") == "1" && Core.I.Profile is { } demo)
+        {
+            demo.QuietOn = demo.AntichatterOn = demo.RadialOn = demo.RfOn = demo.SmoothOn = demo.DcOn = true;
+            SelectPage(Array.FindIndex(pages, page => page is FiltersPage));
+            await Task.Delay(250);
+            var view = (Control)Content!;
+            foreach (int width in new[] { 1120, 820 })
+            {
+                view.Measure(new Size(width, 840));
+                view.Arrange(new Rect(0, 0, width, 840));
+                Save(view, $"filters-{width}.png", width, 840);
+            }
             App.Me.Quit(stopCore: false);
             return;
         }

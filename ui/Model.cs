@@ -33,7 +33,7 @@ public sealed class Profile
     public bool RadialOn;
     public double RadialMm = 0.3, RadialRecenterMs;
 
-    // AbstractQbit's Radial Follow (tablet space), same settings as the original plugin
+    // AbstractQbit's Radial Follow (tablet space), same settings as the OpenTabletDriver plugin
     public bool RfOn;
     public double RfOuter = 1, RfInner = 0, RfSmoothing = 0.95, RfKnee = 1, RfLeak = 0;
 
@@ -46,6 +46,29 @@ public sealed class Profile
     public double RsHz = 1000, RsPredict = 0.5;
 
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+    // Only the output stages exclude each other. The other combinations are
+    // legal and can be useful, so describe their cumulative effect.
+    public IEnumerable<string> FilterHints()
+    {
+        if (DcOn && RsOn)
+            yield return "devocub overrides resample. select one output mode.";
+        var damp = new List<string>(3);
+        if (QuietOn) damp.Add("quiet");
+        if (AntichatterOn && AntichatterMm > 0) damp.Add("antichatter");
+        if (DcOn && DcMultiplier > 0 && DcStrength > 0) damp.Add("devocub");
+        if (damp.Count > 1)
+            yield return string.Join(" + ", damp) + " can hide small corrections. try one at a time.";
+        if (RadialOn && RadialMm > 0 && RfOn && (RfInner > 0 || RfOuter > 0))
+            yield return "radial + radial follow can increase cursor trail. try disabling radial.";
+        if (SmoothOn && SmoothMs > 0)
+        {
+            if (DcOn && DcLatency > 0 && DcOffsetY > 0)
+                yield return "smooth + devocub can add delay. try reducing smooth time.";
+            else if (!DcOn && RsOn && !RsImmediate && RsPredict < 1)
+                yield return "smooth + resample can add delay. try immediate mode.";
+        }
+    }
 
     public Profile Clone() => Parse(ToText("clone"));
 
@@ -207,7 +230,7 @@ public sealed class Profile
 
 public static class Version
 {
-    public const string Number = "0.6.0";
+    public const string Number = "0.6.1";
     public const string Codename = "5b";
 }
 

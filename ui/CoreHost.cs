@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Security.Principal;
 using Microsoft.Win32;
 
 namespace Nib;
@@ -64,13 +65,50 @@ public static class CoreHost
         }
     }
 
+    [DllImport("advapi32.dll")]
+    private static extern bool OpenProcessToken(IntPtr process, uint access, out Microsoft.Win32.SafeHandles.SafeAccessTokenHandle token);
+    [DllImport("kernel32.dll")]
+    private static extern bool GetNamedPipeServerProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint pid);
+
+    internal static bool Matches(Process p, string path)
+    {
+        try
+        {
+            if (!OperatingSystem.IsWindows()) return false;
+            // Keep the process handle open through validation and termination.
+            if (!OpenProcessToken(p.Handle, 8, out var token)) return false;
+            using (token)
+            using (var owner = new WindowsIdentity(token.DangerousGetHandle()))
+            using (var self = WindowsIdentity.GetCurrent())
+                return self.User is { } sid && owner.User is { } other && sid.Equals(other) && p.SessionId == Session &&
+                    string.Equals(p.MainModule?.FileName, path, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception) { return false; }
+    }
+
+    private static readonly int Session = GetSession();
+    private static int GetSession() { using var p = Process.GetCurrentProcess(); return p.SessionId; }
+
+    private static string Expected(string name) => name == ProcessName ? ExePath : Path.Combine(AppContext.BaseDirectory, "nibd.exe");
+
+    internal static bool ServerMatches(NamedPipeClientStream pipe, string name = ProcessName)
+    {
+        try
+        {
+            if (!GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var pid)) return false;
+            using var p = Process.GetProcessById((int)pid);
+            return Matches(p, Expected(name));
+        }
+        catch (Exception) { return false; }
+    }
+
     public static bool IsRunning
     {
         get
         {
             var ps = Process.GetProcessesByName(ProcessName);
-            foreach (var p in ps) p.Dispose();
-            return ps.Length > 0;
+            try { return ps.Any(p => Matches(p, ExePath)); }
+            finally { foreach (var p in ps) p.Dispose(); }
         }
     }
 
@@ -91,7 +129,7 @@ public static class CoreHost
         try
         {
             if (ps.Length == 0) return null;
-            var p = ps[0];
+            var p = ps.First(p => Matches(p, ExePath));
             string prio;
             try { prio = p.PriorityClass.ToString().ToLowerInvariant(); } catch (Exception) { prio = "?"; }
             return (p.Id, p.WorkingSet64 / 1048576.0, p.PrivateMemorySize64 / 1048576.0, prio, p.Threads.Count, p.TotalProcessorTime);
@@ -113,7 +151,7 @@ public static class CoreHost
         {
             try
             {
-                if (!p.WaitForExit(grace)) p.Kill();
+                if (Matches(p, ExePath) && !p.WaitForExit(grace)) p.Kill();
             }
             catch (Exception) { }
             p.Dispose();
@@ -129,6 +167,7 @@ public static class CoreHost
         {
             using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut);
             pipe.Connect(600);
+            if (!ServerMatches(pipe, processName)) throw new IOException("unexpected core");
             pipe.Write(Encoding.ASCII.GetBytes("quit\n"));
             pipe.Flush();
         }
@@ -137,7 +176,7 @@ public static class CoreHost
         {
             try
             {
-                if (!p.WaitForExit(timeout)) p.Kill();
+                if (Matches(p, Expected(processName)) && !p.WaitForExit(timeout)) p.Kill();
             }
             catch (Exception) { }
             p.Dispose();

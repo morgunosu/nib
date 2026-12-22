@@ -34,7 +34,7 @@ static int hexval(char c) {
     return -1;
 }
 
-// canonical text, the C# side of the test builds the same string from the reference report object
+// canonical text, the C# side of the test builds the same string from OpenTabletDriver's report object
 static std::string describe(const Report& r) {
     if (r.oor) return "oor";
     std::string s;

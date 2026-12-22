@@ -64,6 +64,7 @@ std::string Engine::capture_result() {
     RadialFollow follow;
     follow.configure(cfg.rfOuter,cfg.rfInner,cfg.rfSmoothing,cfg.rfKnee,cfg.rfLeak);
     Devocub dc;
+    DevocubClock clock;
     dc.configure(float(cfg.dcLatency),float(cfg.dcHz),float(cfg.dcStrength),float(cfg.dcMultiplier),
                  float(cfg.dcOffsetX),float(cfg.dcOffsetY),cfg.dcPredict,float(cfg.dcPStrength),
                  float(cfg.dcPSharpness),float(cfg.dcPOffsetX),float(cfg.dcPOffsetY));
@@ -83,6 +84,7 @@ std::string Engine::capture_result() {
             active.reset();
             follow.reset();
             dc.reset();
+            clock = {};
             motion = {};
             period = 0;
             next = ms;
@@ -107,6 +109,7 @@ std::string Engine::capture_result() {
             period = period == 0 ? dt : .9f * period + .1f * dt;
         if (!first) motion.step(float(p.x-prev.x), float(p.y-prev.y), dt, period);
         if (cfg.dcOn) {
+            if (clock.observe(first ? 0 : dt, tick)) next = ms;
             while (next < ms - 1e-6) { dc.tick(ox,oy); next += tick; }
             dc.consume(float(fx),float(fy));
             if (next <= ms + 1e-6) { dc.tick(ox,oy); next += tick; }
@@ -415,7 +418,7 @@ bool Engine::open_and_init(const HidInfo& info, const TabletSpec& t, const Ident
          info.inLen, info.iface);
     if (!hid_.open(info)) return false;
 
-    // initialisation order: string reads, feature reports, output reports
+    // same order as OpenTabletDriver: string reads, feature reports, output reports
     for (int i = 0; i < id.nInitStrings; i++) {
         std::string s;
         hid_.get_string(id.initStrings[i], s);
@@ -450,7 +453,7 @@ bool Engine::open_and_init(const HidInfo& info, const TabletSpec& t, const Ident
     id_ = &id;
     pstate_ = ParserState{};
     buf_.assign(std::max<size_t>(64, info.inLen), 0);
-    if (!t.verified) LOGW("hid", "%s: this model has not been tested with nib yet", t.name);
+    if (!t.verified) LOGW("hid", "%s: supported through OpenTabletDriver's data, not tested with nib on real hardware yet", t.name);
     load_noise(t);
     dev_.store(&t, std::memory_order_release);
     ident_.store(&id, std::memory_order_release);
@@ -506,6 +509,7 @@ void Engine::pickup_settings() {
     // filter while the pen is down (dragging in nib's window, a lab round) must not lift the tip
     if (!same_bindings(live_, next)) release_all();
     live_ = next;
+    dcClock_ = {};
     if (spec_) map_.build(live_, spec_->widthMm, spec_->heightMm, spec_->maxX, spec_->maxY);
     filt_.configure(live_);
     rf_.reset(); // start the new profile on the pen
@@ -516,9 +520,6 @@ void Engine::pickup_settings() {
         std::lock_guard lk(asyncMu_);
         asyncCfg_.devocub = live_.dcOn;
         asyncCfg_.resample = live_.rsOn && !live_.dcOn;
-        asyncCfg_.dc.configure(float(live_.dcLatency), float(live_.dcHz), float(live_.dcStrength), float(live_.dcMultiplier),
-                               float(live_.dcOffsetX), float(live_.dcOffsetY), live_.dcPredict, float(live_.dcPStrength),
-                               float(live_.dcPSharpness), float(live_.dcPOffsetX), float(live_.dcPOffsetY));
         asyncCfg_.hz = live_.dcOn ? live_.dcHz : live_.rsHz;
         asyncCfg_.predict = live_.rsPredict;
         asyncCfg_.immediate = asyncCfg_.resample && live_.rsImmediate;
@@ -527,7 +528,15 @@ void Engine::pickup_settings() {
         asyncCfg_.vh = s.vh;
     }
     measureStart_.store(head_.load(std::memory_order_relaxed), std::memory_order_release);
-    asyncVer_.fetch_add(1, std::memory_order_release);
+    {
+        std::lock_guard lk(outputMu_);
+        asyncVer_.fetch_add(1, std::memory_order_release);
+        dc_.configure(float(live_.dcLatency), float(live_.dcHz), float(live_.dcStrength), float(live_.dcMultiplier),
+                      float(live_.dcOffsetX), float(live_.dcOffsetY), live_.dcPredict, float(live_.dcPStrength),
+                      float(live_.dcPSharpness), float(live_.dcPOffsetX), float(live_.dcPOffsetY));
+        predictionBudget_ = {};
+        immediateOut_.set_screen(s.vw, s.vh);
+    }
     asyncOn_.store(live_.dcOn || live_.rsOn, std::memory_order_release);
     SetEvent(asyncWake_);
 }
@@ -584,6 +593,8 @@ void Engine::process(const uint8_t* buf, int n, int64_t t) {
     const bool debug = debug_.load(std::memory_order_relaxed);
     bool moved = false;
     uint32_t h = head_.load(std::memory_order_relaxed);
+    double rawX = 0, rawY = 0;
+    int band = 0;
     double dtMs = 0;
     if (r.pen || r.oor) {
         dtMs = lastReport_ ? ticks_to_ms(t - lastReport_) : 0;
@@ -591,7 +602,7 @@ void Engine::process(const uint8_t* buf, int n, int64_t t) {
         latency_[h % kRing].store((uint64_t(h) << 32) | (debug && r.pen ? 0u : UINT32_MAX), std::memory_order_relaxed);
         ring_[h % kRing].store(t, std::memory_order_relaxed);
         head_.store(h + 1, std::memory_order_release);
-        total_.fetch_add(1, std::memory_order_relaxed);
+        total_.store(total_.load(std::memory_order_relaxed) + 1, std::memory_order_relaxed);
     }
     if (r.oor) {
         noise_.reset_history();
@@ -600,7 +611,7 @@ void Engine::process(const uint8_t* buf, int n, int64_t t) {
         filt_.reset();
         rf_.reset();
         // the pen left: the output-rate stage stops now instead of coasting on for another report interval
-        // (async filters also emit nothing after an out-of-range report)
+        // (opentabletdriver's async filters also emit nothing after an out-of-range report)
         lastPen_.store(0, std::memory_order_seq_cst);
     }
 
@@ -624,11 +635,13 @@ void Engine::process(const uint8_t* buf, int n, int64_t t) {
         double mx, my, px, py;
         map_.to_mm(r.x, r.y, mx, my);
 
-        const int band = NoiseModel::bucket(uint16_t(std::min<uint32_t>(r.pressure, 0xFFFF)),
-                                            uint8_t(r.hasProx ? std::min<uint32_t>(r.hover, 255) : 0));
-        noise_.feed(mx, my, band, dtMs);
-        noiseBand_.store(band, std::memory_order_relaxed);
-        if (capture_.load(std::memory_order_relaxed) == 1) sample(t, mx, my, band);
+        rawX = mx;
+        rawY = my;
+        band = NoiseModel::bucket(uint16_t(std::min<uint32_t>(r.pressure, 0xFFFF)),
+                                  uint8_t(r.hasProx ? std::min<uint32_t>(r.hover, 255) : 0));
+        // Quiet needs this sample's updated estimate. All other modes can
+        // finish learning after the cursor and buttons have been sent.
+        if (filt_.qOn) noise_.feed(mx, my, band, dtMs);
 
         if (playing_.load(std::memory_order_relaxed)) {
             // Drift windows count only continuous in-game pen time.
@@ -668,9 +681,29 @@ void Engine::process(const uint8_t* buf, int n, int64_t t) {
             my = fy;
         }
 
-        const bool async = asyncOn_.load(std::memory_order_relaxed);
+        // A tablet running at the configured Devocub rate is itself the clock.
+        // Keep one filter state across transitions. Only the timer or the
+        // reader may advance it, never both for the same report.
+        const bool wasClocked = dcClock_.matched;
+        const bool clocked = live_.dcOn && dcClock_.observe(d, 1000.0 / live_.dcHz);
+        if (clocked) {
+            std::lock_guard gate(outputMu_);
+            if (!wasClocked) {
+                asyncOn_.store(false, std::memory_order_release);
+                out_.forget_position();
+            }
+            float ox, oy;
+            dc_.consume(float(mx), float(my));
+            dc_.tick(ox, oy);
+            mx = ox;
+            my = oy;
+            outTicks_.fetch_add(1, std::memory_order_relaxed);
+        }
+        const bool async = !clocked && (live_.rsOn || live_.dcOn);
+        const bool immediate = async && live_.rsOn && live_.rsImmediate && !live_.dcOn;
         if (async) {
-            // the output-rate thread owns the cursor: hand it the target
+            // Publish the newest sample for the timer. Immediate mode also
+            // delivers every real position here, before another can replace it.
             tgtSeq_.fetch_add(1, std::memory_order_acq_rel);
             tgtX_.store(float(mx), std::memory_order_relaxed);
             tgtY_.store(float(my), std::memory_order_relaxed);
@@ -682,12 +715,28 @@ void Engine::process(const uint8_t* buf, int n, int64_t t) {
                 tgtStroke_.store(t, std::memory_order_relaxed);
             tgtSeq_.fetch_add(1, std::memory_order_release);
         }
+        if (immediate) {
+            std::lock_guard lk(outputMu_);
+            // Complete publication before entering SendInput. Otherwise the
+            // prediction thread sees a new target with an old timestamp and
+            // spins for the entire system call. It cannot emit until unlock.
+            lastPen_.store(t, std::memory_order_seq_cst);
+            if (!prev || d >= NoiseModel::kPauseMs) immediateOut_.forget_position();
+            if (map_.to_px(float(mx), float(my), px, py) && immediateOut_.move(px, py) && immediateOut_.flush()) {
+                if (debug) sent(h, t);
+                const auto period = int64_t(reportMsAvg_.load(std::memory_order_relaxed) * qpf() / 1000.0);
+                predictionBudget_.complete(qpc(), t, period, qpf());
+            }
+        }
         // Publish the timestamp after the target. Pair with the idle flag and recheck in async_run.
-        lastPen_.store(t, std::memory_order_seq_cst);
         if (async) {
-            if ((live_.rsImmediate && !live_.dcOn) || asyncIdle_.load(std::memory_order_seq_cst)) SetEvent(asyncWake_);
-        } else if (map_.to_px(mx, my, px, py)) {
-            moved = out_.move(px, py);
+            if (!immediate) lastPen_.store(t, std::memory_order_seq_cst);
+            // Publish the new target before rearming the timer.
+            if (wasClocked) asyncOn_.store(true, std::memory_order_release);
+            if (immediate || wasClocked || asyncIdle_.load(std::memory_order_seq_cst)) SetEvent(asyncWake_);
+        } else {
+            lastPen_.store(t, std::memory_order_relaxed);
+            if (map_.to_px(mx, my, px, py)) moved = out_.move(px, py);
         }
 
         const bool tip = double(r.pressure) > live_.tipThreshold / 100.0 * double(spec_->maxPressure);
@@ -716,6 +765,11 @@ void Engine::process(const uint8_t* buf, int n, int64_t t) {
     }
 
     if (out_.flush() && moved && debug) sent(h, t);
+    if (r.pen) {
+        if (!filt_.qOn) noise_.feed(rawX, rawY, band, dtMs);
+        noiseBand_.store(band, std::memory_order_relaxed);
+        if (capture_.load(std::memory_order_relaxed) == 1) sample(t, rawX, rawY, band);
+    }
     if (r.pen || r.oor) cost_[h % kRing].store(uint32_t(qpc() - t), std::memory_order_relaxed);
 
     if (debug) {
@@ -774,7 +828,11 @@ void Engine::async_run() {
         const bool penIn = lp && ticks_to_ms(now - lp) < timeoutMs;
         if (!asyncOn_.load(std::memory_order_acquire) || !penIn) {
             primed = false;
-            cfg.dc.reset();
+            if (cfg.devocub && !penIn) {
+                std::lock_guard gate(outputMu_);
+                if (asyncOn_.load(std::memory_order_acquire) && cfgVer == asyncVer_.load(std::memory_order_acquire) &&
+                    lastPen_.load(std::memory_order_acquire) == lp) dc_.reset();
+            }
             out.forget_position();
             // Either this recheck sees the report or the reader sees idle and signals the event.
             // The auto-reset event also retains a signal sent just before the wait.
@@ -812,7 +870,18 @@ void Engine::async_run() {
             Sleep(1);
             continue;
         }
-        if (lp != tt) continue;  // publication is in progress
+        if (lp != tt) {
+            // The reader signals after completing every immediate report.
+            if (cfg.immediate && lastPen_.load(std::memory_order_acquire) != tt)
+                WaitForSingleObject(asyncWake_, 1);
+            continue;
+        }
+        std::unique_lock dcGate(outputMu_, std::defer_lock);
+        if (cfg.devocub) {
+            dcGate.lock();
+            if (!asyncOn_.load(std::memory_order_acquire) || asyncVer_.load(std::memory_order_acquire) != ver ||
+                tgtSeq_.load(std::memory_order_acquire) != s1) continue;
+        }
         const bool fresh = s1 != seen;
         if (fresh) {
             reportId = targetId;
@@ -820,11 +889,11 @@ void Engine::async_run() {
             seen = s1;
             if (stroke != lastStroke) {
                 primed = false;
-                cfg.dc.reset();
+                if (cfg.devocub) dc_.reset();
                 out.forget_position();
                 lastStroke = stroke;
             }
-            if (cfg.devocub) cfg.dc.consume(tx, ty);
+            if (cfg.devocub) dc_.consume(tx, ty);
             if (primed && tt > lastT) {
                 const float dt = float(ticks_to_ms(tt - lastT));
                 if (cfg.immediate) motion.step(tx - lastX, ty - lastY, dt, avg);
@@ -840,6 +909,7 @@ void Engine::async_run() {
             primed = true;
         }
         if (!primed) {
+            if (dcGate.owns_lock()) dcGate.unlock();
             next = 0;
             Sleep(1);
             continue;
@@ -847,7 +917,7 @@ void Engine::async_run() {
 
         float ox, oy;
         if (cfg.devocub) {
-            cfg.dc.tick(ox, oy);
+            dc_.tick(ox, oy);
         } else if (cfg.immediate) {
             const float lead = fresh ? 0.f : motion.lead(float(ticks_to_ms(now - lastT)), avg, float(cfg.predict));
             ox = lastX + motion.vx * lead;
@@ -861,24 +931,41 @@ void Engine::async_run() {
             oy = lastY + velY * k;
         }
         double px, py;
-        // Never let a late prediction overtake a fresh position or a lift.
-        if (asyncVer_.load(std::memory_order_acquire) != cfgVer ||
-            lastPen_.load(std::memory_order_acquire) != lastT ||
-            tgtSeq_.load(std::memory_order_acquire) != seen) continue;
-        if (cfg.map.to_px(ox, oy, px, py)) {
-            const bool moved = out.move(px, py);
-            if (out.flush() && moved && !recorded && debug_.load(std::memory_order_relaxed)) {
-                sent(reportId, lastT);
-                recorded = true;
+        // Serialize only the final prediction with the reader. A busy reader
+        // wins: the next report will wake us with a newer target.
+        {
+            std::unique_lock gate(outputMu_, std::defer_lock);
+            if (!cfg.immediate || (!fresh && gate.try_lock())) {
+                Output& cursor = cfg.immediate ? immediateOut_ : out;
+                // Never let a late prediction overtake a fresh position or a lift.
+                if (asyncVer_.load(std::memory_order_acquire) != cfgVer ||
+                    lastPen_.load(std::memory_order_acquire) != lastT ||
+                    tgtSeq_.load(std::memory_order_acquire) != seen) continue;
+                const auto reportTicks = int64_t(avg * qpf() / 1000.0);
+                if ((!cfg.immediate || predictionBudget_.allows(qpc(), lastT, reportTicks)) &&
+                    cfg.map.to_px(ox, oy, px, py)) {
+                    const bool moved = cursor.move(px, py);
+                    if (cursor.flush() && moved) {
+                        if (cfg.immediate) predictionBudget_.complete(qpc(), lastT, reportTicks, qpf());
+                        else if (!recorded && debug_.load(std::memory_order_relaxed)) {
+                            sent(reportId, lastT);
+                            recorded = true;
+                        }
+                    }
+                }
             }
         }
         outTicks_.fetch_add(1, std::memory_order_relaxed);
+
+        if (dcGate.owns_lock()) dcGate.unlock();
 
         // fixed schedule, so the rate does not drift with processing time
         const int64_t period = int64_t(double(qpf()) / std::max(50.0, cfg.hz));
         next = cfg.immediate ? (fresh ? lastT : next) + period : next ? next + period : now + period;
         const int64_t after = qpc();
         if (after > next + period) next = after + period;
+        // Don't compress late Devocub ticks into a burst of synthetic moves.
+        if (cfg.devocub && next <= after) next = after + period;
         // No more distinct predictions on this segment. Keep the wake event
         // armed for actual reports but skip redundant sub-millisecond ticks.
         if (cfg.immediate && (motion.trust == 0 || cfg.predict <= 0 ||

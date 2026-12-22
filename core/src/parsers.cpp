@@ -10,7 +10,7 @@ namespace nib {
 namespace {
 
 // bounds-checked reader: any out-of-range access marks the report unusable,
-// where the reference parser would have thrown IndexOutOfRangeException
+// where OpenTabletDriver would have thrown IndexOutOfRangeException
 struct In {
     const uint8_t* p;
     size_t n;

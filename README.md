@@ -1,8 +1,15 @@
 # nib
 
+[![Latest release](https://img.shields.io/github/v/release/morgunosu/nib)](https://github.com/morgunosu/nib/releases/latest)
+[![0.6.1 ZIP downloads](https://img.shields.io/github/downloads/morgunosu/nib/v0.6.1/nib-0.6.1-5b-win-x64.zip?label=0.6.1%20ZIP&color=2ea44f)](https://github.com/morgunosu/nib/releases/tag/v0.6.1)
+[![All release asset downloads](https://img.shields.io/github/downloads/morgunosu/nib/total?label=asset%20downloads)](https://github.com/morgunosu/nib/releases)
+[![README views](https://hits.sh/github.com/morgunosu/nib.svg?label=README%20views&color=64748b)](https://hits.sh/github.com/morgunosu/nib/)
+[![Stars](https://img.shields.io/github/stars/morgunosu/nib?style=flat)](https://github.com/morgunosu/nib/stargazers)
+[![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
+
 A Windows tablet driver for osu! with a native C++ input engine and a separate desktop UI.
 
-[Download for Windows x64](https://github.com/morgunosu/nib/releases/latest) · [Screenshots](#screenshots) · [Руководство на русском](README.txt) · [Quiet filter](README-quiet.txt)
+[Download for Windows x64](https://github.com/morgunosu/nib/releases/latest) В· [Screenshots](#screenshots) В· [Р СѓРєРѕРІРѕРґСЃС‚РІРѕ РЅР° СЂСѓСЃСЃРєРѕРј](README.txt) В· [Quiet filter](README-quiet.txt)
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/area-light.png">
@@ -17,10 +24,10 @@ Extract the release ZIP, close other tablet drivers and run `nib.exe`. Select yo
 
 ## What you can do
 
-- **Area** — see where you move the pen during gameplay and preview a suggested position based on the active region.
-- **Filters** — record a pen movement and compare raw and filtered paths before changing your settings.
-- **Stats** — track scores from osu!stable and osu!lazer. Select a score with a local replay to inspect misses.
-- **Lab** — step through a possible note lock in slow motion with the cursor, key presses and object numbers visible.
+- **Area** вЂ” see where you move the pen during gameplay and preview a suggested position based on the active region.
+- **Filters** вЂ” record a pen movement and compare raw and filtered paths before changing your settings.
+- **Stats** вЂ” track scores from osu!stable and osu!lazer. Select a score with a local replay to inspect misses.
+- **Lab** вЂ” step through a possible note lock in slow motion with the cursor, key presses and object numbers visible.
 
 Replay analysis estimates causes using the replay and beatmap. It can differ from the game's judgements, especially on sliders and with custom mods. The driver includes 364 tablet configurations. Hardware testing has been limited to the Wacom CTL-472.
 
@@ -28,13 +35,13 @@ Replay analysis estimates causes using the replay and beatmap. It can differ fro
 
 These screenshots use simulated pen movements, a synthetic replay and sample scores. Select an image for the full-size view.
 
-### Replay analysis · misses and note locks
+### Replay analysis В· misses and note locks
 
 At **0:55.320**, the player tapped on time but stopped 12.5 osu! pixels short of circle **#241**. Select a marker on the timeline to inspect the cursor position at the tap.
 
 [![Miss timeline and cursor falling short of circle 241](docs/screenshots/replay-miss.png)](docs/screenshots/replay-miss.png)
 
-Select **watch chain** to follow the next four taps at 0.25× speed. On **#243**, the cursor is inside the circle and K1 is down, but **#242** may still be blocking the hit.
+Select **watch chain** to follow the next four taps at 0.25Г— speed. On **#243**, the cursor is inside the circle and K1 is down, but **#242** may still be blocking the hit.
 
 [![Slow-motion note lock playback with numbered circles, cursor trail, key presses and the chain from 241 to 245](docs/screenshots/notelock-chain.png)](docs/screenshots/notelock-chain.png)
 

@@ -220,6 +220,16 @@ public sealed class FiltersPage : Section
 
         var total = Ui.T("", null);
         total.TextWrapping = TextWrapping.Wrap;
+        var hints = Ui.T("", null);
+        hints.Foreground = Ui.Warn;
+        hints.TextWrapping = TextWrapping.Wrap;
+        ToolTip.SetTip(hints, "output modes are exclusive. other filters run in order and their effects can add up. your settings are unchanged.");
+        refresh.Add(() =>
+        {
+            var text = string.Join("\n", p.FilterHints().Select(h => "! " + h));
+            if (hints.Text != text) hints.Text = text;
+            hints.IsVisible = text.Length != 0;
+        });
         refresh.Add(() =>
         {
             var lag = (p.SmoothOn ? SmoothLagMs(p) : 0) +
@@ -240,7 +250,7 @@ public sealed class FiltersPage : Section
                               "behind = the furthest it can trail: quiet and antichatter only on slow moves, radial and radial follow " +
                               "on all. px across the screen at your area now: " +
                               string.Create(Inv, $"1 mm = {PxPerMm(p):0.#} px."));
-        return Ui.Panel(Ui.Col(wrap, total), 12);
+        return Ui.Panel(Ui.Col(wrap, total, hints), 12);
     }
 
     // ---------------------------------------------------------- output rate
@@ -249,7 +259,7 @@ public sealed class FiltersPage : Section
         var title = Ui.T("output rate (runs last)", "h");
         ToolTip.SetTip(title, "a separate high-priority thread on a high-resolution timer moves the cursor between tablet reports, " +
                               "as hawku's TabletDriver did at 1000 Hz. it runs only while the pen is in range (a report within 1.5x " +
-                              "the usual interval) and sleeps otherwise. useful when the tablet reports " +
+                              "the usual interval, opentabletdriver's rule) and sleeps otherwise. useful when the tablet reports " +
                               "rarely (a stock wacom: 133 Hz); a 700 Hz-1 kHz tablet gains little.");
         var col = Ui.Col(title, Ui.T("more cursor updates than tablet reports, while the pen is in range.", "dim"));
 
@@ -308,14 +318,14 @@ public sealed class FiltersPage : Section
         else if (mode == 2)
         {
             var d = Ui.T("Devocub's antichatter: holds small moves, lets big ones through.", "dim");
-            ToolTip.SetTip(d, "port of Devocub's antichatter (his fork of hawku's TabletDriver, the plugin \"Devocub Antichatter\"), " +
+            ToolTip.SetTip(d, "port of Devocub's antichatter (his fork of hawku's TabletDriver, the opentabletdriver plugin \"Devocub Antichatter\"), " +
                               "matches the plugin during normal motion. resets on pen lift. every tick the cursor covers a share of the way " +
                               "to the pen: weight / ((distance + offset x)^-strength * multiplier + offset y), at most all of it.");
             col.Children.Add(d);
             Num("latency", "ms", () => p.DcLatency, v => p.DcLatency = Math.Clamp(v, 0, 1000), 1,
                 "how long a big move takes to cover 90 % of the way (with offset y 1). the main smoothing knob.");
             Num("rate", "Hz", () => p.DcHz, v => p.DcHz = Math.Clamp(v, 50, 2000), 125,
-                "ticks per second of the cursor thread.", "0");
+                "target updates per second. when the pen rate matches, each report advances devocub directly.", "0");
             Num("strength", "", () => p.DcStrength, v => p.DcStrength = v, 0.5,
                 "how sharp the line between held and free moves is. higher = moves under ~1 mm held more, bigger ones less.");
             Num("multiplier", "", () => p.DcMultiplier, v => p.DcMultiplier = Math.Max(0.0001, v), 1,

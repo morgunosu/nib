@@ -37,7 +37,10 @@ class Conn:
         self.buf = b""
 
     def send(self, line):
-        self.f.write((line + "\n").encode())
+        data = line.encode()
+        if len(data) > 16384:
+            raise ValueError("command too long")
+        self.f.write(data + b"\n")
 
     def pump(self, seconds):
         out, end = [], time.time() + seconds
@@ -46,10 +49,14 @@ class Conn:
             if not k32.PeekNamedPipe(self.h, None, 0, None, ctypes.byref(avail), None):
                 break
             if avail.value:
-                self.buf += self.f.read(avail.value)
+                self.buf += self.f.read(min(65536, avail.value))
                 while b"\n" in self.buf:
                     line, self.buf = self.buf.split(b"\n", 1)
+                    if len(line) > 65536 or len(out) >= 32768:
+                        raise ValueError("oversized reply")
                     out.append(line.decode("utf-8", "replace"))
+                if len(self.buf) > 65536:
+                    raise ValueError("oversized line")
             else:
                 time.sleep(0.01)
         return out

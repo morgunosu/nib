@@ -81,10 +81,10 @@ public sealed class PresetsPage : Section
         root.Children.Add(Ui.H("quick setup"));
         var otd = OtdImport.Find(t.Name, p);
         if (otd != null)
-            root.Children.Add(Ui.Row(Ui.B("import detected profile", () =>
+            root.Children.Add(Ui.Row(Ui.B("import from OpenTabletDriver", () =>
             {
                 Core.I.Use(otd.Profile);
-                Core.I.Say(otd.NotImported.Count == 0 ? "profile imported" : "imported; skipped: " + string.Join(", ", otd.NotImported),
+                Core.I.Say(otd.NotImported.Count == 0 ? "imported from OpenTabletDriver" : "imported; skipped: " + string.Join(", ", otd.NotImported),
                     otd.NotImported.Count == 0 ? Level.Info : Level.Warning);
             }), Ui.T(otd.Summary, "dim")));
         root.Children.Add(Ui.Row(Ui.B("osu defaults", () => Core.I.Use(OsuDefaults(p, t))),

@@ -1,6 +1,7 @@
 #include "ipc.h"
 
 #include <cstdlib>
+#include <sddl.h>
 
 #include "log.h"
 
@@ -286,15 +287,22 @@ void Ipc::serve(HANDLE p) {
             }
             if (!GetOverlappedResult(p, &ov, &got, FALSE)) break;
         }
+        if (!got) break;
+        constexpr size_t maxLine = 16 * 1024, maxProfile = 64 * 1024;
         acc.append(buf, got);
         size_t nl;
         while ((nl = acc.find('\n')) != std::string::npos) {
+            if (nl > maxLine || (inProfile_ && profBuf_.size() + nl + 1 > maxProfile))
+                goto disconnect; // discard the entire connection, including any trailing commands
             std::string line = acc.substr(0, nl);
             acc.erase(0, nl + 1);
             if (!line.empty() && line.back() == '\r') line.pop_back();
             handle(line);
         }
+        if (acc.size() > maxLine) break;
     }
+disconnect:
+    profBuf_.clear();
     CloseHandle(rev);
 
     {
@@ -317,11 +325,27 @@ void Ipc::serve(HANDLE p) {
 }
 
 void Ipc::run() {
+    // Only the account running this core may open the local pipe.
+    alignas(TOKEN_USER) BYTE token[sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE];
+    DWORD bytes;
+    LPWSTR sid = nullptr;
+    if (!GetTokenInformation(GetCurrentProcessToken(), TokenUser, token, sizeof token, &bytes) ||
+        !ConvertSidToStringSidW(reinterpret_cast<TOKEN_USER*>(token)->User.Sid, &sid)) {
+        LOGE("ipc", "cannot identify pipe owner (%lu)", GetLastError());
+        return;
+    }
+    std::wstring acl = std::wstring(L"D:P(A;;GA;;;") + sid + L")";
+    LocalFree(sid);
+    SECURITY_ATTRIBUTES sa{sizeof(SECURITY_ATTRIBUTES), nullptr, FALSE};
+    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(acl.c_str(), SDDL_REVISION_1, &sa.lpSecurityDescriptor, nullptr)) {
+        LOGE("ipc", "cannot secure pipe (%lu)", GetLastError());
+        return;
+    }
     HANDLE cev = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     while (WaitForSingleObject(stop_, 0) != WAIT_OBJECT_0) {
         HANDLE p = CreateNamedPipeW(kServePipe, PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
                                     PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, 1,
-                                    1 << 16, 1 << 16, 0, nullptr);
+                                    1 << 16, 1 << 16, 0, &sa);
         if (p == INVALID_HANDLE_VALUE) {
             LOGE("ipc", "cannot create pipe (%lu)", GetLastError());
             if (WaitForSingleObject(stop_, 2000) == WAIT_OBJECT_0) break;
@@ -349,6 +373,7 @@ void Ipc::run() {
         CloseHandle(p);
     }
     CloseHandle(cev);
+    LocalFree(sa.lpSecurityDescriptor);
 }
 
 } // namespace nib

@@ -2,7 +2,7 @@
 // (OpenTabletDriver.Configurations/Parsers, LGPL-3.0-or-later) to allocation-free C++.
 //
 // one call turns a raw HID report into a unified Report: pen position/pressure/buttons, express keys,
-// or "pen left". wherever the reference parser would throw on a short report, parse() returns false.
+// or "pen left". wherever OpenTabletDriver would throw on a short report, parse() returns false.
 #pragma once
 #include <cstddef>
 #include <cstdint>

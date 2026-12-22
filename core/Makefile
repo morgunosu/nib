@@ -6,7 +6,7 @@ OUT      := build
 CXXFLAGS := -std=c++20 -O3 -flto=4 -pipe -Wall -Wextra -Wno-unused-parameter -Wno-cast-function-type \
             -DUNICODE -D_UNICODE -D_WIN32_WINNT=0x0A00 -fno-rtti -march=x86-64-v2
 LDFLAGS  := -O3 -flto=4 -static -s -Wl,--gc-sections -Wl,--no-insert-timestamp
-LIBS     := -lhid -lsetupapi -lcfgmgr32 -lavrt -lwinmm -lole32 -lshell32 -luuid
+LIBS     := -ladvapi32 -lhid -lsetupapi -lcfgmgr32 -lavrt -lwinmm -lole32 -lshell32 -luuid
 
 SRC  := src/main.cpp src/common.cpp src/log.cpp src/hid.cpp src/profile.cpp src/output.cpp src/engine.cpp src/ipc.cpp \
         src/parsers.cpp src/devices.gen.cpp

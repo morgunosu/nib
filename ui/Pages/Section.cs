@@ -91,9 +91,9 @@ public abstract class Section : ContentControl
                 Core.I.UserStopped
                     ? Ui.B("start core", Core.I.StartCore, "primary")
                     : Ui.B("detect", async () => await Core.I.Detect(), "primary"),
-                Ui.T("plug in your tablet and close any other tablet drivers.", "dim"),
+                Ui.T("plug the tablet in and close other tablet drivers (wacom / huion / xp-pen services, opentabletdriver).", "dim"),
                 Ui.T(conflicts.Count > 0 ? "running now: " + string.Join(", ", conflicts) : "no other tablet driver is running.", conflicts.Count > 0 ? "h" : "dim"),
-                Ui.T("364 tablet configurations available.", "dim"),
+                Ui.T("nib knows the 364 tablets of opentabletdriver's list.", "dim"),
             },
         };
     }

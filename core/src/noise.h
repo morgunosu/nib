@@ -63,8 +63,9 @@ struct NoiseModel {
             const double dx = x - 2 * hx[i1] + hx[i2], dy = y - 2 * hy[i1] + hy[i2];
             const int k = std::min(have, std::clamp(int(std::lround(kSpeedSpanMs / p)), 1, kHist - 1));
             const int ik = (head + kHist - k) % kHist;
-            const double speed = std::hypot(x - hx[ik], y - hy[ik]) / (k * p / 1000.0);
-            if (speed < kSlowMmPerS && std::fabs(dx) < kMaxD2Mm && std::fabs(dy) < kMaxD2Mm) {
+            const double sx = x - hx[ik], sy = y - hy[ik];
+            const double slow = kSlowMmPerS * (k * p / 1000.0);
+            if (sx * sx + sy * sy < slow * slow && std::fabs(dx) < kMaxD2Mm && std::fabs(dy) < kMaxD2Mm) {
                 const double forget = 1.0 - p / kMemoryMs;
                 s2[b].store(s2[b].load(std::memory_order_relaxed) * forget + dx * dx + dy * dy, std::memory_order_relaxed);
                 n[b].store(n[b].load(std::memory_order_relaxed) * forget + 2, std::memory_order_relaxed);

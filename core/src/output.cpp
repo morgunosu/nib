@@ -40,7 +40,7 @@ Screen screen_query() {
 }
 
 bool Output::move(double px, double py) {
-    // absolute coordinate normalisation: virtual desktop -> 0..65535
+    // same normalisation as OpenTabletDriver: virtual desktop -> 0..65535
     if (vw_ <= 0 || vh_ <= 0) return false;
     const double x = px * 65535.0 / vw_, y = py * 65535.0 / vh_;
     constexpr double bound = std::numeric_limits<int>::max();

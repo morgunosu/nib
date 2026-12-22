@@ -102,12 +102,12 @@ public sealed class AreaPage : Section
         if (!Core.I.ProfileSaved && OtdImport.Find(t.Name, p) is { } found)
         {
             var banner = Ui.Col(
-                Ui.T("found a compatible profile for this tablet", "h"),
+                Ui.T("found your OpenTabletDriver settings for this tablet", "h"),
                 Ui.T(found.Summary, null),
                 Ui.Row(Ui.B("import", () =>
                 {
                     Core.I.Use(found.Profile);
-                    Core.I.Say(found.NotImported.Count == 0 ? "profile imported (not saved yet)"
+                    Core.I.Say(found.NotImported.Count == 0 ? "imported from OpenTabletDriver (not saved yet)"
                         : "imported; skipped: " + string.Join(", ", found.NotImported), found.NotImported.Count == 0 ? Level.Info : Level.Warning);
                 }, "primary"), Ui.T("then save", "dim")));
             banner.Margin = new Thickness(0, 0, 0, 8);

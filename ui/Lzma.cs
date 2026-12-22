@@ -9,19 +9,19 @@ namespace Nib;
 /// </summary>
 public static class Lzma
 {
-    public static byte[] Decode(ReadOnlySpan<byte> data)
+    public static byte[] Decode(ReadOnlySpan<byte> data, int limit = 256 << 20)
     {
         if (data.Length < 13) throw new InvalidDataException("lzma: too short");
         int d = data[0];
         if (d >= 9 * 5 * 5) throw new InvalidDataException("lzma: bad properties");
         ulong size = BinaryPrimitives.ReadUInt64LittleEndian(data[5..]);
         bool known = size != ulong.MaxValue;
-        if (known && size > 256u << 20) throw new InvalidDataException("lzma: too big");
-        var dec = new Decoder(data[13..].ToArray(), d % 9, d / 9 % 5, d / 45, known ? (int)size : data.Length * 4);
+        if (limit < 1 || limit > 256 << 20 || data.Length > 256 << 20 || (known && size > (ulong)limit)) throw new InvalidDataException("lzma: too big");
+        var dec = new Decoder(data[13..].ToArray(), d % 9, d / 9 % 5, d / 45, limit, Math.Max(4096u, BinaryPrimitives.ReadUInt32LittleEndian(data[1..])));
         return dec.Run(known, size);
     }
 
-    private sealed class Decoder(byte[] src, int lc, int lp, int pb, int capacity)
+    private sealed class Decoder(byte[] src, int lc, int lp, int pb, int limit, uint dictionary)
     {
         private const int ModelBits = 11, MoveBits = 5, PosBitsMax = 4, States = 12, LenToPosStates = 4, AlignBits = 4;
         private const int EndPosModelIndex = 14, FullDistances = 1 << (EndPosModelIndex >> 1), MatchMinLen = 2;
@@ -29,7 +29,7 @@ public static class Lzma
 
         private int sp;
         private uint range = 0xFFFFFFFF, code;
-        private byte[] dst = new byte[Math.Max(capacity, 1024)];
+        private byte[] dst = new byte[Math.Min(limit, 65536)];
         private int dp;
 
         private readonly ushort[] lit = Probs(0x300 << (lc + lp));
@@ -49,7 +49,7 @@ public static class Lzma
             return p;
         }
 
-        private uint Next() => sp < src.Length ? src[sp++] : 0u;
+        private uint Next() => sp < src.Length ? src[sp++] : throw new InvalidDataException("lzma: truncated");
 
         private int Bit(ushort[] p, int i)
         {
@@ -125,7 +125,8 @@ public static class Lzma
 
         private void Put(byte b)
         {
-            if (dp == dst.Length) Array.Resize(ref dst, dst.Length * 2);
+            if (dp >= limit) throw new InvalidDataException("lzma: too big");
+            if (dp == dst.Length) Array.Resize(ref dst, Math.Min(limit, dst.Length * 2));
             dst[dp++] = b;
         }
 
@@ -170,7 +171,6 @@ public static class Lzma
             ulong left = size;
             while (!known || left > 0)
             {
-                if (sp > src.Length + 4) throw new InvalidDataException("lzma: truncated");
                 int posState = dp & ((1 << pb) - 1);
                 if (Bit(isMatch, (state << PosBitsMax) + posState) == 0)
                 {
@@ -222,13 +222,15 @@ public static class Lzma
                     state = state < 7 ? 7 : 10;
                     rep0 = Distance(len);
                     if (rep0 == 0xFFFFFFFF) break;  // end marker
-                    if (rep0 >= (uint)dp) throw new InvalidDataException("lzma: bad distance");
+                    if (rep0 >= dictionary || rep0 >= (uint)dp) throw new InvalidDataException("lzma: bad distance");
                 }
                 len += MatchMinLen;
                 if (known && (ulong)len > left) throw new InvalidDataException("lzma: data past the end");
                 for (int i = 0; i < len; i++) Put(dst[dp - (int)rep0 - 1]);
                 left -= (ulong)len;
             }
+            if (known && left != 0) throw new InvalidDataException("lzma: early end");
+            if (dp == dst.Length) return dst;
             return dst.AsSpan(0, dp).ToArray();
         }
     }

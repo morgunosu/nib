@@ -109,8 +109,8 @@ public sealed class Core
             if (Environment.GetEnvironmentVariable("NIB_SNAP_AREA") == "1")
             {
                 Screen = new(0, 0, 3640, 1920, [new Monitor(1080, 480, 2560, 1440, true), new Monitor(0, 0, 1080, 1920, false)]);
-                Profile.Display = new Area { W = 1920, H = 1080, X = 960, Y = 540 };
-                Profile.Tablet = new Area { W = 80, H = 45, X = 76, Y = 47.5, Rot = 0 };
+                Profile.Display = new Area { W = 2560, H = 1440, X = 2360, Y = 1200 };
+                Profile.Tablet = new Area { W = 74, H = 41.625, X = 108.5, Y = 67.5, Rot = 180 };
                 Profile.Lock = Profile.Limit = true;
             }
             ReportMs = 1.0;
@@ -143,8 +143,9 @@ public sealed class Core
             }
             try
             {
-                var p = new NamedPipeClientStream(".", "nib-core", PipeDirection.InOut, PipeOptions.Asynchronous);
+                using var p = new NamedPipeClientStream(".", "nib-core", PipeDirection.InOut, PipeOptions.Asynchronous);
                 await p.ConnectAsync(3000);
+                if (!CoreHost.ServerMatches(p)) throw new IOException("unexpected core");
                 pipe = p;
                 writer = new StreamWriter(p, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
                 logLines.Clear();
@@ -189,6 +190,23 @@ public sealed class Core
         if (startRequest.CurrentCount == 0) startRequest.Release();  // the connection loop starts it
     }
 
+    private static async IAsyncEnumerable<string> Lines(StreamReader reader)
+    {
+        var buf = new char[4096];
+        var line = new StringBuilder();
+        while (await reader.ReadAsync(buf.AsMemory()).ConfigureAwait(false) is int n && n > 0)
+            for (int i = 0; i < n; i++)
+            {
+                if (buf[i] == '\n')
+                {
+                    yield return line.ToString().TrimEnd('\r');
+                    line.Clear();
+                }
+                else if (line.Length >= 65536) throw new IOException("oversized core line");
+                else line.Append(buf[i]);
+            }
+    }
+
     private async Task ReadLoop(NamedPipeClientStream p)
     {
         using var reader = new StreamReader(p, Encoding.UTF8);
@@ -196,8 +214,12 @@ public sealed class Core
         string blockKind = "";
         // off the ui thread: a busy ui (a page being built) must not stop the pipe being read; every event below goes
         // to the ui thread through Ui(), in order
-        while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
+        int chars = 0;
+        await foreach (var line in Lines(reader).ConfigureAwait(false))
         {
+            if (block == null) chars = 0;
+            if ((chars += line.Length + 1) > 1048576 || block?.Count > 32768)
+                throw new IOException("oversized core block");
             // one line it cannot read (a newer core's format, a cut block) is skipped: a parse error escaping here would
             // end Run(), which nobody awaits, and nib would never reconnect to the core again
             try { HandleLine(line, ref block, ref blockKind); }

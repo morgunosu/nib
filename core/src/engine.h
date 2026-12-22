@@ -1,11 +1,11 @@
 // the driver: finds the tablet, reads it on a dedicated thread and turns reports into cursor/key events.
 //
 // per-report path (reader thread): ReadFile -> parse -> noise model -> filters -> map -> SendInput.
-// no allocation, no locks, no logging. settings changes are picked up through an atomic flag,
+// no allocation or logging. settings changes are picked up through an atomic flag,
 // statistics use single-writer counters with relaxed atomic loads and stores.
 //
-// with an output-rate filter on (devocub / resample) a second thread owns the cursor and moves it
-// at its own Hz between tablet reports; the reader thread then only publishes targets and buttons.
+// with an output-rate filter on (devocub / resample) a second thread emits timer updates
+// and predictions. Immediate resampling sends actual reports directly on the reader.
 #pragma once
 #include <functional>
 #include <mutex>
@@ -14,6 +14,7 @@
 
 #include "devices.h"
 #include "devocub.h"
+#include "resample.h"
 #include "filters.h"
 #include "hid.h"
 #include "mapper.h"
@@ -30,7 +31,7 @@ struct Stats {
     double avgMs = 0, minMs = 0, maxMs = 0, p99Ms = 0, jitterMs = 0;
     double peakHz = 0;
     uint64_t total = 0;
-    double coreAvgUs = 0, coreMaxUs = 0;  // reader cost (ends at handoff in async modes)
+    double coreAvgUs = 0, coreMaxUs = 0;  // reader cost (includes the real move in immediate mode)
     double send50 = 0, send95 = 0, send99 = 0;
     uint32_t sent = 0, measured = 0;
     double outHz = 0;                     // cursor updates per second from the output-rate stage, 0 = off
@@ -188,11 +189,14 @@ private:
     void async_run();
     struct AsyncCfg {
         bool devocub = false, resample = false, immediate = false;
-        Devocub dc;
         double hz = 1000, predict = 0.5;
         Mapper map;
         double vw = 1, vh = 1;
     };
+    // Serialize predictions and Devocub clock changes with the reader.
+    std::mutex outputMu_;
+    Output immediateOut_;
+    PredictionBudget predictionBudget_; // protected by outputMu_
     std::mutex asyncMu_;
     AsyncCfg asyncCfg_;
     std::atomic<uint32_t> asyncVer_{0};
@@ -204,6 +208,8 @@ private:
     std::atomic<uint32_t> tgtSeq_{0}, tgtId_{0}, tgtVer_{0};
     std::atomic<float> tgtX_{0}, tgtY_{0};
     std::atomic<int64_t> tgtT_{0}, tgtStroke_{0};
+    DevocubClock dcClock_; // reader only
+    Devocub dc_; // protected by outputMu_ across clock changes
     std::atomic<int64_t> lastPen_{0};
     std::atomic<float> reportMsAvg_{0};
     std::atomic<uint32_t> outTicks_{0};

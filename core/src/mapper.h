@@ -1,4 +1,4 @@
-// tablet -> screen mapping. standard absolute mode, so imported areas land
+// tablet -> screen mapping. same math as OpenTabletDriver's absolute mode, so imported areas land
 // on exactly the same pixels: raw->mm, minus area center, rotate by -rotation, scale, plus display center.
 #pragma once
 #include <algorithm>

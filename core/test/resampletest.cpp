@@ -4,10 +4,13 @@
 #include "../src/resample.h"
 #include <memory>
 #include <cassert>
+#include <avrt.h>
 
 static std::atomic<unsigned> moves{};
 static bool reject = false;
+static void (*atSend)() = nullptr;
 static UINT capture(UINT n, INPUT* p, int) {
+    if (atSend) atSend();
     if (reject) return 0;
     if (n && (p->mi.dwFlags & MOUSEEVENTF_MOVE)) moves++;
     return n;
@@ -18,10 +21,25 @@ static UINT capture(UINT n, INPUT* p, int) {
 
 namespace nib {
 struct EngineTest {
-    static void run() {
+    static void run(bool stress, bool paced) {
         Output guard;
         guard.set_screen(1920,1080);
         assert(!guard.move(NAN, 0) && !guard.move(0, INFINITY) && !guard.move(1e100, 1));
+        PredictionBudget budget;
+        assert(budget.allows(1500, 1000, 1000) && !budget.allows(1800, 1000, 1000));
+        budget.complete(2100, 1000, 1000, 1000000);
+        assert(!budget.allows(3500, 3000, 1000) && budget.allows(128500, 128000, 1000));
+        DevocubClock clock;
+        for (int i = 0; i < 64; ++i) assert(clock.observe(i % 2 ? 1.1 : .9, 1) == (i == 63));
+        for (int i = 0; i < 64; ++i) assert(clock.observe(i ? 1 : 2, 1)); // isolated late packet
+        assert(!clock.observe(0, 1)); // lift
+        for (int i = 0; i < 192; ++i) {
+            double usb = std::floor((i+1)*10./7) - std::floor(i*10./7);
+            assert(!clock.observe(usb, 1)); // 700 Hz over USB
+        }
+        clock = {};
+        for (int i = 0; i < 64; ++i) clock.observe(2, 2);
+        assert(clock.matched && !clock.observe(30, 2));
         Devocub dc;
         dc.configure(0,1000,2.5f,1,-0.5f,0,false,0,0,0,0);
         float dx,dy;
@@ -103,7 +121,69 @@ struct EngineTest {
         test.tablet.w = 85;
         e.preview(test);
         assert(e.profile().tablet.w == 152);
+        if (!stress) {
+            // Even with no prediction thread scheduled, a burst must arrive in order.
+            const auto before = moves.load();
+            static Engine* publishing;
+            publishing = &e;
+            atSend = [] {
+                assert(publishing->lastPen_.load() == publishing->tgtT_.load());
+            };
+            for (unsigned i = 0; i < 64; ++i) report(7200 + i * 5);
+            atSend = nullptr;
+            assert(moves == before + 64 && e.stats().sent == 64);
+            report(0, true);
+            e.measureStart_.store(e.head_.load());
+        }
         std::thread t([&] { e.async_run(); });
+        if (stress) {
+            HANDLE clock = paced ? CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS) : nullptr;
+            assert(!paced || clock);
+            DWORD index = 0;
+            HANDLE task = AvSetMmThreadCharacteristicsW(L"Games", &index);
+            if (task) AvSetMmThreadPriority(task, AVRT_PRIORITY_HIGH);
+            std::printf("synthetic reader MMCSS: %s\n", task ? "yes" : "no");
+            for (unsigned workers : {0u, std::max(1u, std::thread::hardware_concurrency())}) {
+                std::atomic<bool> done{};
+                std::vector<std::thread> load;
+                for (unsigned i = 0; i < workers; ++i)
+                    load.emplace_back([&] { while (!done.load(std::memory_order_relaxed)) YieldProcessor(); });
+                Sleep(100);
+                e.measureStart_.store(e.head_.load());
+                const auto begin = qpc();
+                int64_t slot = -1;
+                while (true) {
+                    const auto current = (qpc() - begin) * 700 / qpf();
+                    if (current >= 630) break;
+                    if (slot == current) {
+                        // Optional HID-like blocking source. Keep the original spin source for A/B tests.
+                        const auto wait = begin + (slot + 1) * qpf() / 700 - qpc();
+                        if (clock && wait > qpf() / 2500) {
+                            LARGE_INTEGER due;
+                            due.QuadPart = -(wait * 10000000 / qpf() - 3500);
+                            if (SetWaitableTimer(clock, &due, 0, nullptr, nullptr, FALSE)) WaitForSingleObject(clock, 10);
+                        } else YieldProcessor();
+                        continue;
+                    }
+                    slot = current;
+                    report(7000 + unsigned(slot % 100) * 10);
+                }
+                Sleep(10);
+                const auto stats = e.stats();
+                done = true;
+                for (auto& th : load) th.join();
+                std::printf("workers=%u sent=%u/%u planned=630 p50/p95/p99 us %.1f %.1f %.1f\n",
+                    workers, unsigned(stats.sent), unsigned(stats.measured), stats.send50, stats.send95, stats.send99);
+                assert(stats.measured && stats.sent);
+                report(0, true);
+                Sleep(60);
+            }
+            if (clock) CloseHandle(clock);
+            if (task) AvRevertMmThreadCharacteristics(task);
+            SetEvent(e.stopEv_);
+            t.join();
+            return;
+        }
         for (int i = 0; i < 12; ++i) {
             const auto start = moves.load();
             report(7650);
@@ -125,6 +205,25 @@ struct EngineTest {
         e.set_debug(false);
         report(7700);
         assert(!e.stats().measured);
+
+        // No timer thread remains. At equal rates the reader must now run
+        // Devocub on every report even with no timer scheduled.
+        e.preview(filtered);
+        report(0, true);
+        const auto baseTime = qpc() - qpf()/2;
+        const auto initialTicks = e.outTicks_.load();
+        for (int i = 0; i < 128; ++i)
+            report(6000 + 12*i, false, baseTime + i*qpf()/1000);
+        assert(e.dcClock_.matched && !e.asyncOn_ && e.outTicks_ == initialTicks + 64);
+        assert(e.dc_.ready && std::isfinite(e.dc_.px));
+        for (int i = 0; i < 65; ++i)
+            report(7500 + i, false, baseTime + (129+2*i)*qpf()/1000);
+        assert(!e.dcClock_.matched && e.asyncOn_);
+        report(0, true);
+        e.preview(std::nullopt);
+        report(7700);
+        assert(!e.dcClock_.matched && !e.asyncOn_);
+        std::puts("devocub  matched clock, jitter, lift, fallback and profile reset: PASS");
 
         // A reset has to be visible before another report arrives. Make sure
         // neither the old trail nor its last unfinished interval can come back.
@@ -210,7 +309,10 @@ struct EngineTest {
     }
 };
 }
-int main() {
-    nib::EngineTest::run();
+int main(int argc, char** argv) {
+    const bool paced = argc == 3 && std::string_view(argv[2]) == "--paced";
+    const bool stress = (argc == 2 || paced) && std::string_view(argv[1]) == "--stress";
+    nib::EngineTest::run(stress, paced);
+    if (stress) return 0;
     std::puts("resample  prediction limits, first-send latency, 12 returns, idle, preview restore: PASS");
 }

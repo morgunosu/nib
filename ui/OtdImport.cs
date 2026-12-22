@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Nib;
 
 /// <summary>
-/// Profile import: reads its settings.json and converts the profile of the same tablet
+/// One-click move from OpenTabletDriver: reads its settings.json and converts the profile of the same tablet
 /// (area, rotation, clipping, tip threshold, tip / pen / tablet-key bindings). The filter plugins nib carries a port
 /// of (AbstractQbit's Radial Follow, Devocub's antichatter) come over with their exact settings; the rest are listed.
 /// </summary>

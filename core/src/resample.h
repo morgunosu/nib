@@ -1,12 +1,29 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 namespace nib {
 
 // Short-horizon prediction between actual reports. All speeds are mm/ms.
 // Two consecutive steps must agree before extrapolating. A turn, braking,
 // a burst or a missing report immediately reduces the prediction.
+struct PredictionBudget {
+    int64_t resume = 0;
+
+    bool allows(int64_t now, int64_t sample, int64_t period) const {
+        // Leave at least a quarter of the measured report interval for
+        // SendInput to finish before the reader needs the same cursor.
+        return period > 0 && now >= resume && now > sample && now - sample <= period * 3 / 4;
+    }
+
+    void complete(int64_t now, int64_t sample, int64_t period, int64_t frequency) {
+        // If the cursor was busy for an entire report, let actual samples
+        // run alone for 1/8 s before probing for spare time again.
+        if (period > 0 && now - sample >= period) resume = now + frequency / 8;
+    }
+};
+
 struct Motion {
     float vx = 0, vy = 0, trust = 0;
 

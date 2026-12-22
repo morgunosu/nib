@@ -83,8 +83,11 @@ struct Filters {
     }
 
     static void damp(double& sx, double& sy, double x, double y, double radius, double power) {
-        const double d = std::hypot(x - sx, y - sy);
-        const double a = d >= radius ? 1.0 : std::max(0.02, std::pow(d / radius, power));
+        const double dx = x - sx, dy = y - sy;
+        const double d2 = dx * dx + dy * dy, r2 = radius * radius;
+        // Tablet coordinates are bounded in mm. The usual quadratic curve
+        // needs neither a square root nor a general power function.
+        const double a = d2 >= r2 ? 1.0 : std::max(0.02, power == 2.0 ? d2 / r2 : std::pow(std::sqrt(d2) / radius, power));
         sx += (x - sx) * a;
         sy += (y - sy) * a;
     }
@@ -123,7 +126,7 @@ struct Filters {
             y = fy;
         }
         if (raOn) {
-            const double dx = x - rx, dy = y - ry, d = std::hypot(dx, dy);
+            const double dx = x - rx, dy = y - ry, d = std::sqrt(dx * dx + dy * dy);
             if (d > raMm && d > 0) {
                 const double k = (d - raMm) / d;
                 rx += dx * k;
