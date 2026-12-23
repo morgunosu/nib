@@ -10,7 +10,7 @@
 
 A tablet driver for osu! with a native C++ engine. Windows and Linux share the Avalonia desktop interface. Linux support is experimental.
 
-**Troubleshooting** · Open **by morgun** or **log** and choose **save diagnostics** after reproducing a problem. Review the local ZIP before sending it to `.morgun.` on Discord. It includes device details, area, filters and recent events. Windows also records input failures and gameplay detection. Nothing is uploaded automatically.
+**Troubleshooting** Â· Open **by morgun** or **log** and choose **save diagnostics** after reproducing a problem. Review the local ZIP before sending it to `.morgun.` on Discord. It includes device details, area, filters and recent events. Windows also records input failures and gameplay detection. Nothing is uploaded automatically.
 
 | Download 0.6.5 (5b) | What's included |
 |---|---|
