@@ -2,22 +2,20 @@
 
 [![Latest release](https://img.shields.io/github/v/release/morgunosu/nib)](https://github.com/morgunosu/nib/releases/latest)
 [![Windows downloads](https://img.shields.io/github/downloads/morgunosu/nib/latest/*-win-x64.zip?label=Windows&color=2ea44f&cacheSeconds=3600)](https://github.com/morgunosu/nib/releases/download/v0.6.5/nib-0.6.5-5b-win-x64.zip)
-[![Linux downloads](https://img.shields.io/github/downloads/morgunosu/nib/latest/*-linux-x86_64.tar.gz?label=Linux&color=64748b&cacheSeconds=3600)](https://github.com/morgunosu/nib/releases/download/v0.6.5/nib-0.6.5-5b-linux-x86_64.tar.gz)
 [![All release asset downloads](https://img.shields.io/github/downloads/morgunosu/nib/total?label=asset%20downloads)](https://github.com/morgunosu/nib/releases)
 [![README views](https://hits.sh/github.com/morgunosu/nib.svg?label=README%20views&color=64748b)](https://hits.sh/github.com/morgunosu/nib/)
 [![Stars](https://img.shields.io/github/stars/morgunosu/nib?style=flat)](https://github.com/morgunosu/nib/stargazers)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 
-A tablet driver for osu! with a native C++ engine. Windows and Linux share the Avalonia desktop interface. Linux support is experimental.
+A tablet driver for osu! with a native C++ engine. nib currently supports Windows only.
 
 **Troubleshooting** · Open **by morgun** or **log** and choose **save diagnostics** after reproducing a problem. Review the local ZIP before sending it to `.morgun.` on Discord. It includes device details, area, filters and recent events. Windows also records input failures and gameplay detection. Nothing is uploaded automatically.
 
 | Download 0.6.5 (5b) | What's included |
 |---|---|
 | [Windows x64 · ZIP](https://github.com/morgunosu/nib/releases/download/v0.6.5/nib-0.6.5-5b-win-x64.zip) | Desktop UI, tray, profiles, filters, replay analysis and statistics |
-| [Linux x86-64 · tar.gz](https://github.com/morgunosu/nib/releases/download/v0.6.5/nib-0.6.5-5b-linux-x86_64.tar.gz) | Desktop UI and CLI, profiles, filters, lab, replay analysis and statistics |
 
-[Release notes and SHA-256](https://github.com/morgunosu/nib/releases/tag/v0.6.5) · [Linux setup](linux/README.md) · [Supported tablets](#supported-tablets) · [OpenTabletDriver comparison](#nib-vs-opentabletdriver) · [Screenshots](#screenshots) · [Руководство на русском](README.txt) · [Quiet filter](README-quiet.txt)
+[Release notes and SHA-256](https://github.com/morgunosu/nib/releases/tag/v0.6.5) · [Linux status](#why-linux-support-is-on-hold) · [Supported tablets](#supported-tablets) · [OpenTabletDriver comparison](#nib-vs-opentabletdriver) · [Screenshots](#screenshots) · [Руководство на русском](README.txt) · [Quiet filter](README-quiet.txt)
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/area-light.png">
@@ -32,17 +30,11 @@ The cyan region shows which pen movements count toward the suggested position. G
 
 Extract the release ZIP, close other tablet drivers and run `nib.exe`. Select your display and tablet area, then save your profile. Closing the window keeps nib in the system tray. The executable is unsigned.
 
-### Linux
+### Why Linux support is on hold
 
-Built on Ubuntu 24.04 x86-64. See [Arch Linux dependencies](linux/README.md#arch-linux-x86-64) for the same archive. From the download directory, run
+I removed the experimental Linux port because I still need to work out how to handle tablet input and cursor output reliably across Linux desktops. Tests in a virtual machine couldn't tell me how much latency the driver adds on a native Linux system.
 
-```sh
-tar -xzf nib-0.6.5-5b-linux-x86_64.tar.gz
-cd nib-linux
-./nib
-```
-
-Run `./nib-linux --list` for the command-line driver. Use the pen node it prints in place of `event7`. Try `./nib-linux /dev/input/event7 --dry-run` before enabling cursor output. See [Linux permissions and filters](linux/README.md) and [Ubuntu tests](https://github.com/morgunosu/nib/actions/workflows/linux.yml). Hardware testing on Linux is pending. Use X11 or XWayland. The [desktop tests](https://github.com/morgunosu/nib/actions/workflows/desktop.yml) use Xvfb and simulated input. The benchmarks below apply to Windows.
+If you want to run nib on Linux, you can fork the project and use an AI coding agent on your Linux machine to rewrite the device detection, HID input and cursor output for your setup. The [previous port](https://github.com/morgunosu/nib/tree/65fda6ea030f45e9306cd48c25b9ee022f20c34a/linux) is available as a starting point. Test with your own tablet and check the report rate, latency and reconnection before playing.
 
 ## What you can do
 
@@ -56,8 +48,6 @@ Replay analysis estimates causes using the replay and beatmap. It can differ fro
 ## Supported tablets
 
 **Windows** includes 364 [tablet configurations](core/src/devices.gen.cpp) across 28 brands. Only the **Wacom CTL-472** has been verified on hardware with nib. Other entries come from OpenTabletDriver configurations. Support can vary with the USB interface and firmware.
-
-**Linux** uses the kernel's evdev pen devices. Run `./nib-linux --list` to find compatible pen nodes. The Windows list below does not guarantee Linux support.
 
 <details>
 <summary>Show all 364 configurations by brand</summary>
@@ -177,10 +167,6 @@ Compare the same stroke with raw input in grey, the active profile in green and 
 Profiles and history stay under `%APPDATA%\nib`. The app reads local osu! data for replay analysis. Optional osu! API sync uses your own credentials. The client secret is stored in Windows Credential Manager. Review logs and screenshots for personal details before sharing them.
 
 ## Build
-
-**Linux** · Run `make -C linux test` with GCC and Linux userspace headers. See [build instructions](linux/README.md).
-
-**Windows**
 
 Use Windows x64 with an x86-64-v2 processor, the .NET 10 SDK and MinGW-w64 (GCC 13 or newer with mingw32-make and windres). From the repository root in PowerShell run
 

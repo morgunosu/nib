@@ -40,16 +40,9 @@ public partial class App : Application
                 StartTray();
                 ServerService.Start();  // the osu! api, when the player set it up
             }
-#if NIB_LINUX
-            if (!Program.SelfTest) LinuxDesktop.Start(this);
-#endif
             ListenForShowRequests();
             _ = Core.I.Run();  // connects to (and if needed starts) the core, window or not
-            if (!Program.StartInTray
-#if NIB_LINUX
-                || !LinuxDesktop.HasTray
-#endif
-            ) ShowMain();
+            if (!Program.StartInTray) ShowMain();
             else if (!Program.SelfTest) DispatcherTimer.RunOnce(TrimIfHidden, TimeSpan.FromSeconds(20));  // autostart: start-up's memory back
         }
         base.OnFrameworkInitializationCompleted();
@@ -68,9 +61,6 @@ public partial class App : Application
             {
                 main = null;
                 if (quitting) return;
-#if NIB_LINUX
-                if (!LinuxDesktop.HasTray) { Quit(true); return; }
-#endif
                 HintTrayOnce();
                 // pages, bitmaps, fonts: hand them back, nib idles in the tray
                 DispatcherTimer.RunOnce(TrimIfHidden, TimeSpan.FromSeconds(2));
@@ -113,9 +103,6 @@ public partial class App : Application
         }
         tray?.Dispose();
         tray = null;
-#if NIB_LINUX
-        LinuxDesktop.Dispose();
-#endif
         desktop?.Shutdown();
     }
 

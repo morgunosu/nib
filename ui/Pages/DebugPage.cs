@@ -48,11 +48,11 @@ public sealed class DebugPage : Section
         hzRow.Spacing = 10;
         percentiles = Ui.T("waiting for movement");
         var left = Ui.Col(hzRow, graph, Ui.T("interval jitter  ·  standard deviation", "dim"), jitter,
-            Ui.H(OperatingSystem.IsLinux() ? "evdev read to uinput   /   p99" : "hid read to sendinput   /   p99"), delay, percentiles, stats);
+            Ui.H("hid read to sendinput   /   p99"), delay, percentiles, stats);
         ToolTip.SetTip(delay, "last second, first successful cursor send per report. includes scheduling, excludes usb, game and display. duplicate or superseded positions may have no send.");
         left.Width = 520;
         heat = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, FontFamily = Ui.Mono, Foreground = Ui.Fg, FontSize = 12 };
-        left.Children.Add(Ui.H(OperatingSystem.IsLinux() ? "heatmap   /   tablet activity" : "heatmap   /   last foreground check"));
+        left.Children.Add(Ui.H("heatmap   /   last foreground check"));
         left.Children.Add(heat);
         left.Children.Add(Ui.T("play a map, then alt+tab here · select text and ctrl+c", "dim"));
         if (procTimer.IsEnabled) RequestFrame();
@@ -167,7 +167,7 @@ public sealed class DebugPage : Section
         if (heat == null || heat.SelectionStart != heat.SelectionEnd) return;
         var core = Core.I;
         bool timeout = Environment.TickCount64 - requested >= 3000;
-        string status = OperatingSystem.IsLinux() ? "all pen activity � no foreground check" : core.HeatStatus ?? (timeout ? "no status from core · check core version" : "waiting for game status");
+        string status = core.HeatStatus ?? (timeout ? "no status from core · check core version" : "waiting for game status");
         string result = frame is { } f ? $"received   {f.Cols} x {f.Rows}   {f.Total} samples   peak {f.Peak}" :
             timeout ? "heatmap request timed out" : "requesting heatmap";
         heat.Text = !core.Connected ? "core disconnected" :

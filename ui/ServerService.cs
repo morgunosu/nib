@@ -103,13 +103,7 @@ public static class ServerService
     {
         var ps = Process.GetProcessesByName("osu!");
         foreach (var p in ps) p.Dispose();
-        if (ps.Length > 0 || !OperatingSystem.IsLinux()) return ps.Length > 0;
-        foreach(var name in new[]{"osu","osu!.exe","osu.Game.Desktop"}) {
-            var candidates=Process.GetProcessesByName(name);
-            foreach(var p in candidates)p.Dispose();
-            if(candidates.Length>0)return true;
-        }
-        return false;
+        return ps.Length > 0;
     }
 
     /// <summary>A message for the osu! api tab (a form the player has to fix, a secret forgotten).</summary>

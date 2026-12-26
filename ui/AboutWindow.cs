@@ -33,7 +33,7 @@ internal sealed class AboutWindow : Window
         ToolTip.SetTip(profile, Profile);
         var author = Ui.Col(
             Ui.Row(name, Ui.T(version, "dim")),
-            Ui.T(OperatingSystem.IsLinux() ? "tablet driver for osu! on linux" : "tablet driver for osu! on windows"),
+            Ui.T("tablet driver for osu! on windows"),
             Ui.Row(Ui.H("created by morgun"), profile));
         var support = Ui.Panel(Ui.Col(
             Ui.H("report a bug"),
@@ -52,7 +52,7 @@ internal sealed class AboutWindow : Window
             Ui.Field("devocub", Ui.T("antichatter · gpl-3.0-only")),
             Ui.Field("typeface", Ui.T("dejavu sans mono")));
         var docs = Ui.Row(Ui.B("read gpl", ShowLicense));
-        foreach (var (file, label) in new[] { ("THIRD-PARTY.txt", "third-party notices"), (OperatingSystem.IsLinux() ? "source.tar.gz" : "nib-source.zip", "source archive") })
+        foreach (var (file, label) in new[] { ("THIRD-PARTY.txt", "third-party notices"), ("nib-source.zip", "source archive") })
         {
             var path = Path.Combine(AppContext.BaseDirectory, file);
             if (File.Exists(path)) docs.Children.Add(Ui.B(label, () => Open(path)));

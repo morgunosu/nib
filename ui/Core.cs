@@ -16,9 +16,7 @@ public sealed partial class Core
 {
     public static Core I { get; } = new();
 
-#if !NIB_LINUX
     private NamedPipeClientStream? pipe;
-#endif
     private StreamWriter? writer;
     private readonly SemaphoreSlim writeLock = new(1, 1);
     private readonly DispatcherTimer sendTimer, journalTimer;
@@ -125,10 +123,6 @@ public sealed partial class Core
             ReportMs = 1.0;
             return;
         }
-#if NIB_LINUX
-        await RunLinux();
-        return;
-#else
         // older nib's core (nibd.exe) out of the way, this build's core unpacked: off the ui thread, it can take a second
         await Task.Run(() =>
         {
@@ -186,7 +180,6 @@ public sealed partial class Core
             else Say("core disconnected, reconnecting", Level.Warning);
             await Task.Delay(UserStopped ? 200 : 800);
         }
-#endif
     }
 
     /// <summary>Stops the core (it saves what it learned first) and keeps it stopped.</summary>
