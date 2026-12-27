@@ -33,6 +33,7 @@ struct Profile {
     bool limit = false;
     bool lock = true;  // ui only: keep tablet area at the display aspect ratio
 
+    bool useCursorPos = false;  // standalone pointer moves only
     double tipThreshold = 1.0;  // percent of max pressure
     Action tip, eraser, pen[kMaxPen], aux[kMaxAux];
 

@@ -1,5 +1,6 @@
 // Real report handler and output loop with no hardware, pipe or Windows input.
 #include "../src/engine.h"
+#include "../src/storage.h"
 #include "../src/gameplay.h"
 #include "../src/resample.h"
 #include <memory>
@@ -8,19 +9,137 @@
 
 static std::atomic<unsigned> moves{};
 static bool reject = false;
+static UINT acceptLimit = UINT_MAX;
+static std::vector<INPUT>* traceInput = nullptr;
 static void (*atSend)() = nullptr;
 static UINT capture(UINT n, INPUT* p, int) {
     if (atSend) atSend();
     if (reject) return 0;
+    n = std::min(n, acceptLimit);
+    if (traceInput) traceInput->insert(traceInput->end(), p, p + n);
     if (n && (p->mi.dwFlags & MOUSEEVENTF_MOVE)) moves++;
     return n;
 }
+static std::atomic<unsigned> cursorCalls{};
+static int cursorX, cursorY;
+static BOOL capturePosition(int x, int y) {
+    cursorX = x;
+    cursorY = y;
+    ++cursorCalls;
+    return !reject;
+}
+#define SetCursorPos capturePosition
 #define SendInput capture
 #include "../src/output.cpp"
 #undef SendInput
+#undef SetCursorPos
 
 namespace nib {
 struct EngineTest {
+    static void regressions() {
+        wchar_t dir[MAX_PATH], file[MAX_PATH];
+        assert(GetTempPathW(MAX_PATH, dir) && GetTempFileNameW(dir, L"nib", 0, file));
+        assert(write_file(file, "original"));
+        HANDLE locked = CreateFileW(file, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+        assert(locked != INVALID_HANDLE_VALUE && !write_file(file, "replacement"));
+        char data[16]{};
+        DWORD bytes = 0;
+        assert(ReadFile(locked, data, sizeof data, &bytes, nullptr) && bytes == 8 && std::string_view(data) == "original");
+        CloseHandle(locked);
+        assert(write_file(file, "retry") && DeleteFileW(file));
+        std::puts("storage   failed replacement preserves original, retry succeeds: PASS");
+
+        std::vector<INPUT> log;
+        traceInput = &log;
+        Output out;
+        Action z;
+        assert(action_from_text("key Z", z));
+        out.action(z, true);
+        out.action(z, true);
+        out.action(z, false);
+        assert(out.flush() && log.size() == 1);
+        out.action(z, false);
+        reject = true;
+        assert(!out.flush());
+        reject = false;
+        assert(out.retry_releases() && out.retry_releases());
+        assert(log.size() == 2 && (log.back().ki.dwFlags & KEYEVENTF_KEYUP));
+        Action chord;
+        assert(action_from_text("key LCtrl+Z", chord));
+        out.action(chord, true);
+        assert(out.flush());
+        acceptLimit = 1;
+        out.action(chord, false);
+        assert(!out.flush() && log.size() == 5 && log.back().ki.wVk == 'Z');
+        assert(out.retry_releases() && log.size() == 6 && log.back().ki.wVk == VK_LCONTROL);
+        acceptLimit = UINT_MAX;
+        out.set_screen(3640, 1920, -1080, -469, true);
+        assert(out.move(1820, 960) && out.flush());
+        assert(cursorX == 739 && cursorY == 490 && cursorCalls == 1);
+        assert(!out.move(1820, 960));
+        reject = true;
+        assert(out.move(0, 0) && !out.flush());
+        reject = false;
+        assert(out.move(0, 0) && out.flush() && cursorX == -1080 && cursorY == -469);
+        out.set_screen(3640, 1920, -1080, -469, false);
+        assert(out.move(0, 0) && out.flush() && cursorCalls == 3 && log.size() == 7);
+        auto e = std::make_unique<Engine>();
+        for (size_t i = 0; i < kTabletCount; i++)
+            if (std::string_view(kTablets[i].name) == "Wacom CTL-472") e->spec_ = &kTablets[i];
+        assert(e->spec_);
+        e->id_ = e->spec_->ids;
+        auto p = profile_default(*e->spec_, 1920, 1080);
+        p.tip = {ActKind::mouse, 1};
+        for (bool useCursorPos : {false, true}) for (int mode : {0, 1, 2}) {
+            p.useCursorPos = useCursorPos;
+            p.rsOn = mode != 2;
+            p.dcOn = mode == 2;
+            p.rsImmediate = mode == 1;
+            e->set_profile(p);
+            uint8_t b[10] = {2, 0xc0, 70, 30, 80, 17, 255, 3};
+            log.clear();
+            e->stats();
+            e->process(b, 10, qpc());
+            assert(log.size() == 2 && (log[0].mi.dwFlags & MOUSEEVENTF_MOVE) && log[1].mi.dwFlags == MOUSEEVENTF_LEFTDOWN);
+            Sleep(1);
+            auto s = e->stats();
+            assert(s.moveHz > 0 && s.outHz == 0);
+            b[1] = 0x80;
+            e->process(b, 10, qpc());
+            assert(log.back().mi.dwFlags == MOUSEEVENTF_LEFTUP);
+        }
+        traceInput = nullptr;
+        // Immediate and direct must change API live, even for an unchanged target.
+        p.dcOn = false;
+        uint8_t hover[10] = {2, 0xc0, 70, 30, 80, 17};
+        for (bool immediate : {true, false}) {
+            p.rsOn = p.rsImmediate = immediate;
+            for (bool method : {true, false}) {
+                p.useCursorPos = method;
+                e->set_profile(p);
+                const auto before = cursorCalls.load();
+                e->process(hover, 10, qpc());
+                assert(cursorCalls == before + unsigned(method));
+                assert(e->asyncCfg_.useCursorPos == method);
+            }
+        }
+        std::puts("cursor    live switch, immediate, mixed clicks, negative origin, retry: PASS");
+        e->dev_.store(e->spec_);
+        for (bool apply : {false, true}) {
+            e->noise_.n[1] = 40000;
+            bool ok = !apply;
+            std::thread ipc([&] { ok = e->reset_noise(); });
+            assert(WaitForSingleObject(e->noiseRequest_, 1000) == WAIT_OBJECT_0);
+            e->finish_noise_reset(apply);
+            ipc.join();
+            assert(ok == apply && e->noise_.n[1] == (apply ? 0 : 40000));
+            e->noise_.n[1] = 1234;
+            e->finish_noise_reset(true);
+            assert(e->noise_.n[1] == 1234);
+        }
+        moves = 0;
+        std::puts("output    shared key, rejected and partial release, ordered clicks, move rate, noise reset/cancel: PASS");
+    }
     static void run(bool stress, bool paced) {
         Output guard;
         guard.set_screen(1920,1080);
@@ -157,11 +276,11 @@ struct EngineTest {
                 const auto begin = qpc();
                 int64_t slot = -1;
                 while (true) {
-                    const auto current = (qpc() - begin) * 700 / qpf();
-                    if (current >= 630) break;
+                    const auto current = (qpc() - begin) * 1000 / qpf();
+                    if (current >= 900) break;
                     if (slot == current) {
                         // Optional HID-like blocking source. Keep the original spin source for A/B tests.
-                        const auto wait = begin + (slot + 1) * qpf() / 700 - qpc();
+                        const auto wait = begin + (slot + 1) * qpf() / 1000 - qpc();
                         if (clock && wait > qpf() / 2500) {
                             LARGE_INTEGER due;
                             due.QuadPart = -(wait * 10000000 / qpf() - 3500);
@@ -176,7 +295,7 @@ struct EngineTest {
                 const auto stats = e.stats();
                 done = true;
                 for (auto& th : load) th.join();
-                std::printf("workers=%u sent=%u/%u planned=630 p50/p95/p99 us %.1f %.1f %.1f\n",
+                std::printf("workers=%u sent=%u/%u planned=900 input=1000Hz p50/p95/p99 us %.1f %.1f %.1f\n",
                     workers, unsigned(stats.sent), unsigned(stats.measured), stats.send50, stats.send95, stats.send99);
                 assert(stats.measured && stats.sent);
                 report(0, true);
@@ -254,6 +373,12 @@ struct EngineTest {
         assert(map_title(L"osu! - Artist - Title") && map_title(L"osu! \u2013 Song [Hard]"));
         assert(!map_title(L"osu! - Artist -  ") && !map_title(L"osu! - Artist - Song []"));
         assert(map_title(L"osu!  - Artist - Title [Insane]") && map_title(L"osu! - Song [Hard]"));
+        assert(map_title(L"osu!cuttingedge - Artist - Title [Insane]"));
+        assert(map_title(L"osu! (Cutting Edge) - Song [Hard]"));
+        assert(map_title(L"osu! [Cutting-Edge] - Artist - Title"));
+        assert(map_title(L"[CE] osu! - Song [Hard]"));
+        assert(!map_title(L"osu! [Cutting Edge]") && !map_title(L"osu!cuttingedge - Song"));
+        assert(!map_title(L"osu! settings - Song [Hard]"));
         assert(!map_title(L"osu!") && !map_title(L"osu! - Song") && !map_title(L"other [Hard]"));
         report(7700);
         assert(e.heat_block(view).starts_with("heat-begin 152 95 0 0\n") && !e.trailN_);
@@ -329,6 +454,7 @@ struct EngineTest {
 int main(int argc, char** argv) {
     const bool paced = argc == 3 && std::string_view(argv[2]) == "--paced";
     const bool stress = (argc == 2 || paced) && std::string_view(argv[1]) == "--stress";
+    if (!stress) nib::EngineTest::regressions();
     nib::EngineTest::run(stress, paced);
     if (stress) return 0;
     std::puts("resample  prediction limits, first-send latency, 12 returns, idle, preview restore: PASS");

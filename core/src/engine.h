@@ -1,6 +1,6 @@
 // the driver: finds the tablet, reads it on a dedicated thread and turns reports into cursor/key events.
 //
-// per-report path (reader thread): ReadFile -> parse -> noise model -> filters -> map -> SendInput.
+// per-report path (reader thread): ReadFile -> parse -> noise model -> filters -> map -> cursor output.
 // no allocation or logging. settings changes are picked up through an atomic flag,
 // statistics use single-writer counters with relaxed atomic loads and stores.
 //
@@ -34,6 +34,7 @@ struct Stats {
     double coreAvgUs = 0, coreMaxUs = 0;  // reader cost (includes the real move in immediate mode)
     double send50 = 0, send95 = 0, send99 = 0;
     uint32_t sent = 0, measured = 0;
+    double moveHz = 0; // accepted moves, including direct output
     double outHz = 0;                     // cursor updates per second from the output-rate stage, 0 = off
 };
 
@@ -59,6 +60,7 @@ public:
     void start();
     void stop();
     void rescan();
+    void retry_releases() { out_.retry_releases(); }
 
     const TabletSpec* device() const { return dev_.load(std::memory_order_acquire); }
     const Identifier* identifier() const { return ident_.load(std::memory_order_acquire); }
@@ -79,7 +81,7 @@ public:
     bool pen(PenSnap& out, uint32_t* seq = nullptr) const;
 
     NoiseSnap noise() const;
-    void reset_noise() { resetNoise_.store(true, std::memory_order_release); }
+    bool reset_noise();
     void save_noise();
 
     // Only the pipe reader owns this cache. The tablet thread never builds frames.
@@ -130,7 +132,13 @@ private:
     std::atomic<const Identifier*> ident_{nullptr};
     std::atomic<bool> dirty_{false};
     std::atomic<bool> debug_{false};
-    std::atomic<bool> resetNoise_{false}, resetHeat_{false};
+    std::atomic<bool> resetHeat_{false};
+    HANDLE noiseRequest_ = nullptr, noiseDone_ = nullptr;
+    std::mutex noiseRequestMu_;
+    std::atomic<bool> pendingNoise_{false};
+    bool noiseApplied_ = false;
+    void finish_noise_reset(bool apply);
+    std::mutex profileFileMu_;
     std::atomic<uint64_t> total_{0};
     HANDLE stopEv_ = nullptr, rescanEv_ = nullptr;
     HANDLE arrivalEv_ = nullptr;  // windows signals it when any hid device appears (plug-in, wake from sleep)
@@ -194,7 +202,8 @@ private:
         bool devocub = false, resample = false, immediate = false;
         double hz = 1000, predict = 0.5;
         Mapper map;
-        double vw = 1, vh = 1;
+        int vw = 1, vh = 1, vx = 0, vy = 0;
+        bool useCursorPos = false;
     };
     // Serialize predictions and Devocub clock changes with the reader.
     std::mutex outputMu_;
@@ -217,7 +226,9 @@ private:
     std::atomic<float> reportMsAvg_{0};
     std::atomic<uint32_t> outTicks_{0};
     int64_t outTicksAt_ = 0;
-    uint32_t outTicksPrev_ = 0;
+    uint32_t outTicksPrev_ = 0, movesPrev_ = 0;
+    std::atomic<uint32_t> readerMoves_{0}, timerMoves_{0};
+    uint32_t edgeVersion_ = 0; // under outputMu_, invalidates timer's cached position
 };
 
 } // namespace nib

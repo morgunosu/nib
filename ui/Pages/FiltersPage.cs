@@ -82,6 +82,23 @@ public sealed class FiltersPage : Section
             Core.I.Use(Tuning.Direct(p));
             Core.I.Say("raw pen at tablet rate. area and bindings kept. save to keep this mode.");
         }, "primary"), Ui.T("direct output   /   all filters off   /   keeps area and bindings", "dim")));
+        if (OperatingSystem.IsWindows())
+        {
+            Action<int>? activate = null;
+            var method = Ui.Tabs(["sendinput", "setcursorpos"], i =>
+            {
+                if (p.UseCursorPos == (i == 1)) return;
+                p.UseCursorPos = i == 1;
+                activate?.Invoke(i);
+                Changed();
+            }, out var select);
+            activate = select;
+            select(p.UseCursorPos ? 1 : 0);
+            var row = Ui.Row(Ui.T("cursor output", "h"), method);
+            ToolTip.SetTip(row, "sendinput is the default. setcursorpos moves the windows cursor directly. " +
+                "use sendinput if a game misses movement. clicks and keys always use sendinput.");
+            root.Children.Add(Ui.Panel(row, 8));
+        }
         root.Children.Add(Chain(p));
 
         // ---------------------------------------------------------- output rate first: the one most players touch
@@ -113,7 +130,6 @@ public sealed class FiltersPage : Section
         var forget = Ui.Row(Ui.B("forget learned noise", async () =>
         {
             await Core.I.ResetNoise();
-            Core.I.Say("noise model reset, learning again");
         }, "danger"));
         ToolTip.SetTip(forget, "after a new tablet surface, a firmware change or a move to another pc. it learns again in a minute of use.");
         var auto = Ui.Check("auto strength", () => p.QuietAuto, v => { p.QuietAuto = v; Changed(); });
@@ -394,8 +410,8 @@ public sealed class FiltersPage : Section
         var p = Core.I.Profile;
         if (p != null) UpdateOutCost(p);
         if (outNow == null) return;
-        outNow.Text = s.OutHz >= 1 ? $"tablet {s.Hz:0} Hz -> output {s.OutHz:0} ticks/s" : penActive ? "starting..." : "pen away: the thread sleeps";
-        outNow.Foreground = s.OutHz >= 1 ? Ui.Acc : Ui.Dim;
+        outNow.Text = penActive ? $"tablet {s.Hz:0} Hz · {s.MoveHz:0} moves/s · {s.OutHz:0} ticks/s" : "pen away: the thread sleeps";
+        outNow.Foreground = penActive ? Ui.Acc : Ui.Dim;
     }
 
     public override void OnNoise(NoiseInfo n)

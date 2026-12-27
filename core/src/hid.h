@@ -34,8 +34,8 @@ public:
     bool write_output(const uint8_t* data, size_t len);
     bool get_string(uint8_t index, std::string& out);
 
-    // blocks until a report arrives. returns byte count, 0 if `stop` or `wake` was signalled, -1 on error/unplug.
-    int read(uint8_t* buf, uint32_t cap, HANDLE stop, HANDLE wake);
+    // blocks until a report arrives. returns byte count, 0 if `stop` or `wake` was signalled, -1 on error/unplug, -2 for control.
+    int read(uint8_t* buf, uint32_t cap, HANDLE stop, HANDLE wake, HANDLE control);
 
 private:
     HANDLE h_ = INVALID_HANDLE_VALUE;

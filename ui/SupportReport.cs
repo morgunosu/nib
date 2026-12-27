@@ -37,7 +37,7 @@ internal static class SupportReport
     {
         if (s.AvgMs <= 0 || (lastStats != null && Environment.TickCount64 - lastAt < 10000)) return;
         lastAt = Environment.TickCount64;
-        lastStats = FormattableString.Invariant($"{DateTime.Now:s} input {s.Hz:F1} Hz jitter {s.JitterMs:F3} ms p99 {s.P99Ms:F3} ms output {s.OutHz:F1} Hz send p99 {s.Send99:F1} us sent {s.Sent}/{s.Measured}");
+        lastStats = FormattableString.Invariant($"{DateTime.Now:s} input {s.Hz:F1} Hz jitter {s.JitterMs:F3} ms p99 {s.P99Ms:F3} ms moves {s.MoveHz:F1}/s ticks {s.OutHz:F1}/s send p99 {s.Send99:F1} us sent {s.Sent}/{s.Measured}");
     }
 
     private static string Summary()

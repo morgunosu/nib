@@ -164,7 +164,7 @@ bool HidDevice::write_output(const uint8_t* data, size_t len) {
 
 bool HidDevice::get_string(uint8_t index, std::string& out) { return is_open() && indexed_string(h_, index, out); }
 
-int HidDevice::read(uint8_t* buf, uint32_t cap, HANDLE stop, HANDLE wake) {
+int HidDevice::read(uint8_t* buf, uint32_t cap, HANDLE stop, HANDLE wake, HANDLE control) {
     // the event is reset by ReadFile itself when the request is queued
     ov_ = {};
     ov_.hEvent = ev_;
@@ -172,12 +172,16 @@ int HidDevice::read(uint8_t* buf, uint32_t cap, HANDLE stop, HANDLE wake) {
     if (!ReadFile(h_, buf, cap, &got, &ov_)) {
         DWORD e = GetLastError();
         if (e != ERROR_IO_PENDING) return -1;
-        HANDLE waits[3] = {ev_, stop, wake};
-        DWORD w = WaitForMultipleObjects(wake ? 3 : 2, waits, FALSE, INFINITE);
-        if (w != WAIT_OBJECT_0) {
+        HANDLE waits[4] = {stop, wake, control, ev_};
+        DWORD w = WaitForMultipleObjects(4, waits, FALSE, INFINITE);
+        if (w != WAIT_OBJECT_0 + 3) {
             const DWORD error = w == WAIT_FAILED ? GetLastError() : ERROR_SUCCESS;
             CancelIoEx(h_, &ov_);
-            GetOverlappedResult(h_, &ov_, &got, TRUE);
+            const bool completed = GetOverlappedResult(h_, &ov_, &got, TRUE);
+            if (w == WAIT_OBJECT_0 + 2) {
+                if (completed) return int(got);
+                return GetLastError() == ERROR_OPERATION_ABORTED ? -2 : -1;
+            }
             if (error) { SetLastError(error); return -1; }
             return 0;
         }

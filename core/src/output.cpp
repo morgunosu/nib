@@ -73,11 +73,16 @@ void Output::action(const Action& a, bool down) {
             break;
         default: return;
         }
-        push(in);
+        const int code = 256 + a.mouse;
+        auto& count = holds_[code];
+        if (down ? count++ == 0 : (count && --count == 0)) push(in, down ? code : -code);
     } else if (a.kind == ActKind::key) {
         // scan codes: games reading raw input see a real key, independent of the keyboard layout
         for (int k = 0; k < a.nkeys; k++) {
             const uint8_t vk = a.vk[down ? k : a.nkeys - 1 - k];
+            if (!vk) continue;
+            auto& count = holds_[vk];
+            if (down ? count++ != 0 : (!count || --count != 0)) continue;
             const UINT sc = MapVirtualKeyW(vk, MAPVK_VK_TO_VSC_EX);
             INPUT in{};
             in.type = INPUT_KEYBOARD;
@@ -85,16 +90,59 @@ void Output::action(const Action& a, bool down) {
             in.ki.wScan = WORD(sc & 0xFF);
             in.ki.dwFlags = KEYEVENTF_SCANCODE | ((sc & 0xFF00) == 0xE000 ? KEYEVENTF_EXTENDEDKEY : 0) |
                             (down ? 0 : KEYEVENTF_KEYUP);
-            push(in);
+            push(in, down ? vk : -int(vk));
         }
     }
 }
 
+bool Output::retry_releases() {
+    // Only retry releases of presses Windows accepted. An old release must
+    // precede a new press of the same key. Never replay a click or a move.
+    if (!retries_.load(std::memory_order_acquire)) return true;
+    std::lock_guard lk(retryMu_);
+    const UINT count = retries_.load(std::memory_order_relaxed);
+    if (!count) return true;
+    const UINT done = SendInput(count, retry_, sizeof(INPUT));
+    if (done != count) {
+        memmove(retry_, retry_ + done, (count - done) * sizeof(INPUT));
+        failedBatches.fetch_add(1, std::memory_order_relaxed);
+    }
+    retries_.store(count - done, std::memory_order_release);
+    return done == count;
+}
+
 bool Output::flush() {
+    const bool ready = retry_releases();
     if (n_ == 0) return false;
     // A rejected move never reached the cursor. Do not suppress the next identical target.
     // Retrying a whole batch could duplicate keys or clicks.
-    const bool sent = SendInput(n_, q_, sizeof(INPUT)) == n_;
+    UINT done = 0;
+    if (ready) {
+        const auto& first = q_[0];
+        if (useCursorPos_ && n_ == 1 && first.type == INPUT_MOUSE && (first.mi.dwFlags & MOUSEEVENTF_MOVE)) {
+            // Match the pixel selected by absolute SendInput, including negative monitor origins.
+            const int64_t x = vx_ + ((int64_t(first.mi.dx) * vw_) >> 16);
+            const int64_t y = vy_ + ((int64_t(first.mi.dy) * vh_) >> 16);
+            if (x >= INT_MIN && x <= INT_MAX && y >= INT_MIN && y <= INT_MAX)
+                done = SetCursorPos(int(x), int(y)) ? 1u : 0u;
+        } else {
+            done = SendInput(n_, q_, sizeof(INPUT));
+        }
+    }
+    const bool sent = done == n_;
+    for (UINT i = 0; i < n_; ++i) {
+        const int tag = tags_[i];
+        if (tag > 0 && i < done) delivered_[tag] = true;
+        if (tag < 0 && delivered_[-tag]) {
+            if (i >= done) {
+                std::lock_guard lk(retryMu_);
+                const auto count = retries_.load(std::memory_order_relaxed);
+                retry_[count] = q_[i];
+                retries_.store(count + 1, std::memory_order_release);
+            }
+            delivered_[-tag] = false;
+        }
+    }
     if (!sent) {
         failedBatches.fetch_add(1, std::memory_order_relaxed);
         forget_position();

@@ -18,6 +18,7 @@ public sealed partial class Core
 
     private NamedPipeClientStream? pipe;
     private StreamWriter? writer;
+    private long revision;
     private readonly SemaphoreSlim writeLock = new(1, 1);
     private readonly DispatcherTimer sendTimer, journalTimer;
     private bool wantDebug, previewing;
@@ -171,6 +172,7 @@ public sealed partial class Core
             heatRequests.Cancel();
             previewing = false;
             pipe = null;
+            revision++;
             writer = null;
             Tablet = null;
             ConnectionChanged?.Invoke();
@@ -340,7 +342,16 @@ public sealed partial class Core
                     break;
                 case "ok":
                     if (rest is "save" or "heat-reset" or "noise-reset" or "preview-end") SupportReport.Event(rest);
-                    if (rest == "save") Ui(() => { ProfileSaved = true; SetDirty(false); Say("saved"); });
+                    if (rest == "noise-reset") Ui(() => Say("noise model reset, learning again"));
+                    if (rest.StartsWith("save ", StringComparison.Ordinal) && long.TryParse(rest.AsSpan(5), out var savedRevision))
+                        Ui(() =>
+                        {
+                            if (revision != savedRevision || !Connected) return;
+                            SupportReport.Event("save");
+                            ProfileSaved = true;
+                            SetDirty(false);
+                            Say("saved");
+                        });
                     break;
             }
         }
@@ -356,6 +367,7 @@ public sealed partial class Core
             t = new TabletInfo(a[0], a[1], D(a[2]), D(a[3]), D(a[4]), D(a[5]), D(a[6]), int.Parse(a[7]), int.Parse(a[8]), a[9] == "1", a[10]);
         Ui(() =>
         {
+            revision++;
             Tablet = t;
             SupportReport.Event(t == null ? "tablet unavailable" : $"tablet {t.Name} {t.Vid}:{t.Pid}");
             if (t == null) Profile = null;
@@ -382,6 +394,7 @@ public sealed partial class Core
         var p = Profile.Parse(string.Join('\n', lines.Skip(1)));
         Ui(() =>
         {
+            revision++;
             Profile = p;
             ProfileSaved = saved;
             SetDirty(false);
@@ -397,7 +410,8 @@ public sealed partial class Core
         return new StatsInfo(D(a[0]), D(a[1]), D(a[2]), D(a[3]), D(a[4]), D(a[5]), D(a[6]), long.Parse(a[7]),
                              a.Length > 8 ? D(a[8]) : 0, a.Length > 9 ? D(a[9]) : 0, a.Length > 10 ? D(a[10]) : 0,
                              a.Length > 11 ? D(a[11]) : 0, a.Length > 12 ? D(a[12]) : 0, a.Length > 13 ? D(a[13]) : 0,
-                             a.Length > 14 ? int.Parse(a[14]) : 0, a.Length > 15 ? int.Parse(a[15]) : 0);
+                             a.Length > 14 ? int.Parse(a[14]) : 0, a.Length > 15 ? int.Parse(a[15]) : 0,
+                             a.Length > 16 ? D(a[16]) : 0);
     }
 
     private static NoiseInfo? ParseNoise(string s)
@@ -455,12 +469,12 @@ public sealed partial class Core
 
     private async Task Send(string text)
     {
-        if (writer == null) return;
+        if (writer is not { } target) return;
         await writeLock.WaitAsync();
         try
         {
             // read again after the wait: the connection may have dropped meanwhile
-            if (writer is { } w) await w.WriteLineAsync(text);
+            if (writer == target) await target.WriteLineAsync(text);
         }
         catch (Exception e) when (e is IOException or ObjectDisposedException) { SupportReport.Error("pipe write", e); }
         finally { writeLock.Release(); }
@@ -469,6 +483,7 @@ public sealed partial class Core
     /// <summary>Call after editing <see cref="Profile"/>. Pushed to the core 120 ms later, live.</summary>
     public void Changed()
     {
+        revision++;
         SetDirty(true);
         sendTimer.Stop();
         sendTimer.Start();
@@ -506,8 +521,10 @@ public sealed partial class Core
     public async Task Save()
     {
         sendTimer.Stop();
-        await SendProfile();
-        await Send("save");
+        if (Profile == null || Tablet == null) return;
+        await Send("profile-begin\n" + Profile.ToText(Tablet.Name) + "profile-end\nsave " + revision.ToString(CultureInfo.InvariantCulture));
+        previewing = false;
+        NoteProfile();
     }
 
     public Task Reload() => Send("reload");

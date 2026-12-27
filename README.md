@@ -1,7 +1,7 @@
 # nib
 
 [![Latest release](https://img.shields.io/github/v/release/morgunosu/nib)](https://github.com/morgunosu/nib/releases/latest)
-[![Windows downloads](https://img.shields.io/github/downloads/morgunosu/nib/latest/*-win-x64.zip?label=Windows&color=2ea44f&cacheSeconds=3600)](https://github.com/morgunosu/nib/releases/download/v0.6.5/nib-0.6.5-5b-win-x64.zip)
+[![Windows downloads](https://img.shields.io/github/downloads/morgunosu/nib/latest/*-win-x64.zip?label=Windows&color=2ea44f&cacheSeconds=3600)](https://github.com/morgunosu/nib/releases/download/v0.6.7/nib-0.6.7-5b-win-x64.zip)
 [![All release asset downloads](https://img.shields.io/github/downloads/morgunosu/nib/total?label=asset%20downloads)](https://github.com/morgunosu/nib/releases)
 [![README views](https://hits.sh/github.com/morgunosu/nib.svg?label=README%20views&color=64748b)](https://hits.sh/github.com/morgunosu/nib/)
 [![Stars](https://img.shields.io/github/stars/morgunosu/nib?style=flat)](https://github.com/morgunosu/nib/stargazers)
@@ -9,13 +9,15 @@
 
 A tablet driver for osu! with a native C++ engine. nib currently supports Windows only.
 
+**New in 0.6.7** · Choose SendInput or SetCursorPos under Filters. Compare successful cursor moves per second with tablet reports and filter ticks. Heatmap detection now accepts Cutting Edge labels in osu!stable map titles.
+
 **Troubleshooting** · Open **by morgun** or **log** and choose **save diagnostics** after reproducing a problem. Review the local ZIP before sending it to `.morgun.` on Discord. It includes device details, area, filters and recent events. Windows also records input failures and gameplay detection. Nothing is uploaded automatically.
 
-| Download 0.6.5 (5b) | What's included |
+| Download 0.6.7 (5b) | What's included |
 |---|---|
-| [Windows x64 · ZIP](https://github.com/morgunosu/nib/releases/download/v0.6.5/nib-0.6.5-5b-win-x64.zip) | Desktop UI, tray, profiles, filters, replay analysis and statistics |
+| [Windows x64 · ZIP](https://github.com/morgunosu/nib/releases/download/v0.6.7/nib-0.6.7-5b-win-x64.zip) | Desktop UI, tray, profiles, filters, replay analysis and statistics |
 
-[Release notes and SHA-256](https://github.com/morgunosu/nib/releases/tag/v0.6.5) · [Linux status](#why-linux-support-is-on-hold) · [Supported tablets](#supported-tablets) · [OpenTabletDriver comparison](#nib-vs-opentabletdriver) · [Screenshots](#screenshots) · [Руководство на русском](README.txt) · [Quiet filter](README-quiet.txt)
+[Release notes and SHA-256](https://github.com/morgunosu/nib/releases/tag/v0.6.7) · [Linux status](#why-linux-support-is-on-hold) · [Supported tablets](#supported-tablets) · [OpenTabletDriver comparison](#nib-vs-opentabletdriver) · [Screenshots](#screenshots) · [Руководство на русском](README.txt) · [Quiet filter](README-quiet.txt)
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/area-light.png">

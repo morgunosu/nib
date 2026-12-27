@@ -508,7 +508,8 @@ public static class ProfileJournal
 
     public static string AimText(string profileText) => string.Join('\n', profileText.Split('\n')
         .Select(l => Regex.Replace(l.Trim(), @"\s+", " "))
-        .Where(l => !l.StartsWith('#') && AimKeys.Any(k => l.StartsWith(k, StringComparison.Ordinal))));
+        // Keep existing SendInput histories continuous, split only the alternate method.
+        .Where(l => l == "output.method setcursorpos" || AimKeys.Any(k => l.StartsWith(k, StringComparison.Ordinal))));
 
     public static string Hash(string profileText, string tabletName) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(tabletName + "\n" + AimText(profileText))))[..8];
@@ -634,6 +635,7 @@ public static class ProfileJournal
     {
         var a = p.Tablet;
         var parts = new List<string> { string.Create(Inv, $"{a.W:0.#} x {a.H:0.#} mm") + (Math.Abs(a.Rot) >= 0.05 ? string.Create(Inv, $" {a.Rot:0.#}°") : "") };
+        if (p.UseCursorPos) parts.Add("setcursorpos");
         if (p.QuietOn) parts.Add(p.QuietAuto ? "quiet auto" : "quiet");
         if (p.AntichatterOn) parts.Add(string.Create(Inv, $"antichatter {p.AntichatterMm:0.##} mm"));
         if (p.SmoothOn) parts.Add(string.Create(Inv, $"smooth {p.SmoothMs:0.#} ms"));
@@ -909,7 +911,10 @@ public static class StatsMath
                     double.NaN, 0, double.NaN, double.NaN, null, null) { Fails = fd.Count, FailMinutes = fd.Sum(f => f.Minutes) });
                 continue;
             }
-            var baseline = idx.Where(i => day[i] < key && day[i] >= key.AddDays(-30)).ToList();
+            // Reuse the day index, preserving chronological order.
+            var baseline = new List<int>();
+            for (int back = 30; back > 0; --back)
+                if (passesOn.TryGetValue(key.AddDays(-back), out var prior)) baseline.AddRange(prior);
             var fs = d.Select(i => form[i]).Where(double.IsFinite).ToList();
             days.Add(new DayStat(key, d.Count, sessions, d.Sum(i => double.IsFinite(ps[i].Length) ? ps[i].Length : 0) / 60, first, last,
                 Median(d.Select(i => ps[i].Stars)), Median(d.Select(i => ps[i].Length)), Median(d.Select(i => ps[i].Bpm)),

@@ -6,13 +6,31 @@ namespace nib {
 // stable uses "osu!" for the menus and "osu!  - Artist - Title [Difficulty]"
 // for maps. Fail closed on unrecognised titles. No game data is read or logged.
 inline bool map_title(std::wstring_view title) {
-    if (!title.starts_with(L"osu!")) return false;
-    title.remove_prefix(4);
+    // Cutting Edge may decorate the client name with a branch or build label.
+    // Keep all label brackets out of the difficulty check.
+    auto branch = [](std::wstring_view label) {
+        std::wstring key;
+        for (auto c : label) {
+            if (c >= L'A' && c <= L'Z') c += L'a' - L'A';
+            if (c >= L'a' && c <= L'z') key += c;
+        }
+        return key == L"ce" || key.find(L"cuttingedge") != key.npos;
+    };
+    auto client = title.find(L"osu!");
+    if (client == title.npos || (client && !branch(title.substr(0, client)))) return false;
+    title.remove_prefix(client + 4);
     auto trim = [](std::wstring_view& s) {
         while (s.starts_with(L' ') || s.starts_with(L'\t')) s.remove_prefix(1);
     };
     trim(title);
-    if (!title.starts_with(L'-') && !title.starts_with(L'\u2013') && !title.starts_with(L'\u2014')) return false;
+    auto dash = title.find_first_of(L"-\u2013\u2014");
+    if (dash == title.npos) return false;
+    if (dash && !branch(title.substr(0, dash))) {
+        auto next = title.find_first_of(L"-\u2013\u2014", dash + 1);
+        if (next == title.npos || !branch(title.substr(0, next))) return false;
+        dash = next;
+    }
+    title.remove_prefix(dash);
     title.remove_prefix(1);
     trim(title);
     auto left = title.rfind(L'['), right = title.rfind(L']');

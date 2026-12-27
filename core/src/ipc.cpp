@@ -56,19 +56,21 @@ void Ipc::write_run() {
     HANDLE w[2] = {qev_, stop_};
     for (;;) {
         const DWORD r = WaitForMultipleObjects(2, w, FALSE, INFINITE);
+        uint64_t generation;
         {
             std::lock_guard lk(qmu_);
+            generation = generation_;
             batch.swap(q_);  // q_ gets the empty buffer back, with its capacity
         }
-        if (!batch.empty()) write(batch);
+        if (!batch.empty()) write(batch, generation);
         batch.clear();
         if (r != WAIT_OBJECT_0) break;  // stopping: what was queued went out first if the pipe took it
     }
 }
 
-void Ipc::write(const std::string& data) {
+void Ipc::write(const std::string& data, uint64_t generation) {
     std::lock_guard lk(wmu_);
-    if (pipe_ == INVALID_HANDLE_VALUE) return;
+    if (pipe_ == INVALID_HANDLE_VALUE || generation != generation_) return;
     OVERLAPPED ov{};
     ov.hEvent = wev_;
     DWORD wrote = 0;
@@ -143,9 +145,9 @@ void Ipc::push_state() {
 void Ipc::push_stats() {
     Stats s = e_.stats();
     char b[256];
-    snprintf(b, sizeof b, "stats %.2f %.3f %.3f %.3f %.3f %.3f %.1f %llu %.2f %.2f %.1f %.2f %.2f %.2f %u %u", s.hz, s.avgMs, s.minMs, s.maxMs,
+    snprintf(b, sizeof b, "stats %.2f %.3f %.3f %.3f %.3f %.3f %.1f %llu %.2f %.2f %.1f %.2f %.2f %.2f %u %u %.1f", s.hz, s.avgMs, s.minMs, s.maxMs,
              s.p99Ms, s.jitterMs, s.peakHz, (unsigned long long)s.total, s.coreAvgUs, s.coreMaxUs, s.outHz,
-             s.send50, s.send95, s.send99, s.sent, s.measured);
+             s.send50, s.send95, s.send99, s.sent, s.measured, s.moveHz);
     send(b);
 
     // noise <current band> <quiet radius um> then per band: <samples> <sigma um>
@@ -217,9 +219,11 @@ void Ipc::handle(const std::string& raw) {
         inProfile_ = true;
         profBuf_.clear();
     } else if (cmd == "save") {
-        send(e_.save() ? "ok save" : "err save could not write the profile");
+        const auto tag = t.size() == 2 && t[1].size() <= 20 && t[1].find_first_not_of("0123456789") == std::string::npos
+            ? " " + t[1] : std::string{};
+        send(e_.save() ? "ok save" + tag : "err save could not write the profile");
     } else if (cmd == "reload") {
-        e_.reload();
+        if (!e_.reload()) { send("err reload cannot read profile"); return; }
         push_profile();
         send("ok reload");
     } else if (cmd == "detect") {
@@ -244,8 +248,7 @@ void Ipc::handle(const std::string& raw) {
         heatView_.id = 0;
         send("ok heat-reset");
     } else if (cmd == "noise-reset") {
-        e_.reset_noise();
-        send("ok noise-reset");
+        send(e_.reset_noise() ? "ok noise-reset" : "err noise-reset no active tablet or timeout");
     } else if (cmd == "log") {
         for (const auto& l : log_tail(300)) send("log " + l);
     } else if (cmd == "quit") {
@@ -258,11 +261,9 @@ void Ipc::handle(const std::string& raw) {
 
 void Ipc::serve(HANDLE p) {
     {
-        std::lock_guard lk(wmu_);
+        std::scoped_lock lk(wmu_, qmu_);
+        ++generation_;
         pipe_ = p;
-    }
-    {
-        std::lock_guard lk(qmu_);
         q_.clear();  // nothing meant for an earlier client
         conn_.store(true, std::memory_order_release);
     }

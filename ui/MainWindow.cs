@@ -13,7 +13,7 @@ using Nib.Pages;
 namespace Nib;
 
 /// <summary>
-///  [nib] nib 0.6.5 5b | Wacom CTL-472 [detect] 133 Hz -> 1000           core 0.5.0 4b
+///  [nib] nib 0.6.7 5b | Wacom CTL-472 [detect] 133 Hz -> 1000           core 0.5.0 4b
 ///  ! OpenTabletDriver.Daemon.exe also drives the tablet  [stop it] [no autostart]
 ///  [1 area] 2 buttons 3 filters 4 lab 5 stats 6 debug 7 presets 8 log
 ///  ...
@@ -101,7 +101,7 @@ public sealed class MainWindow : Window
         Action<StatsInfo> onStats = s =>
         {
             // report rate, and the cursor rate when devocub / resample drive the cursor in between
-            hzLabel.Text = s.Hz < 1 ? "" : s.OutHz >= 1 ? $"{s.Hz:0} Hz -> {s.OutHz:0}" : $"{s.Hz:0} Hz";
+            hzLabel.Text = s.Hz < 1 ? "" : s.MoveHz >= 1 ? $"{s.Hz:0} Hz -> {s.MoveHz:0} moves/s" : $"{s.Hz:0} Hz";
             if (current >= 0) pages[current].OnStats(s);
         };
         Action<PenInfo> onPen = p => { if (active && current >= 0 && !(Light && pages[current] is AreaPage)) pages[current].OnPen(p); };
@@ -717,6 +717,21 @@ public sealed class MainWindow : Window
                 view.Measure(new Size(width, 840));
                 view.Arrange(new Rect(0, 0, width, 840));
                 Save(view, $"filters-{width}.png", width, 840);
+                if (OperatingSystem.IsWindows())
+                {
+                    var buttons = view.GetVisualDescendants().OfType<Button>().ToList();
+                    var standard = buttons.Single(b => b.Content as string == "sendinput");
+                    var alternate = buttons.Single(b => b.Content as string == "setcursorpos");
+                    if (demo.UseCursorPos || !standard.Classes.Contains("on")) throw new Exception("wrong cursor default");
+                    alternate.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                    if (!demo.UseCursorPos || !alternate.Classes.Contains("on") || standard.Classes.Contains("on"))
+                        throw new Exception("cursor selection failed");
+                    await Task.Delay(100);
+                    Save(view, $"filters-alt-{width}.png", width, 840);
+                    standard.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                    if (demo.UseCursorPos || !standard.Classes.Contains("on") || alternate.Classes.Contains("on"))
+                        throw new Exception("cursor restore failed");
+                }
             }
             App.Me.Quit(stopCore: false);
             return;

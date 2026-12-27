@@ -44,15 +44,19 @@ public sealed class PresetsPage : Section
         var files = Directory.GetFiles(Dir, "*.conf").OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
         root.Children.Add(Ui.H($"presets  ({files.Count})"));
         if (files.Count == 0) root.Children.Add(Ui.T("nothing saved yet", "dim"));
+        // Older presets predate output.method and always used SendInput.
+        var basis = p.Clone();
+        basis.UseCursorPos = false;
         foreach (var file in files)
         {
             var n = Path.GetFileNameWithoutExtension(file);
             Profile preset;
-            try { preset = Profile.Parse(File.ReadAllText(file), p); }
+            try { preset = Profile.Parse(File.ReadAllText(file), basis); }
             catch (IOException) { continue; }
             var a = preset.Tablet;
             var filters = new[]
             {
+                preset.UseCursorPos ? "setcursorpos" : null,
                 preset.QuietOn ? (preset.QuietAuto ? "quiet auto" : "quiet") : null, preset.AntichatterOn ? "antichatter" : null, preset.SmoothOn ? "smooth" : null,
                 preset.RadialOn ? "radial" : null, preset.RfOn ? "radial follow" : null,
                 preset.DcOn ? $"devocub {preset.DcHz:0} Hz" : null, preset.RsOn && !preset.DcOn ? $"resample {preset.RsHz:0} Hz{(preset.RsImmediate ? " immediate" : "")}" : null,

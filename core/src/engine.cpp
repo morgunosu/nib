@@ -1,4 +1,5 @@
 #include "trace.h"
+#include "storage.h"
 #include "engine.h"
 #include "resample.h"
 
@@ -55,12 +56,16 @@ Engine::Engine() {
     rescanEv_ = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     arrivalEv_ = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     asyncWake_ = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    noiseRequest_ = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    noiseDone_ = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     screen_ = screen_query();
     buf_.resize(64);
 }
 
 Engine::~Engine() {
     stop();
+    CloseHandle(noiseRequest_);
+    CloseHandle(noiseDone_);
     CloseHandle(stopEv_);
     CloseHandle(rescanEv_);
     CloseHandle(arrivalEv_);
@@ -131,6 +136,7 @@ std::wstring Engine::profile_path(const TabletSpec& d) const {
 }
 
 bool Engine::save() {
+    std::lock_guard file(profileFileMu_);
     const TabletSpec* d = device();
     if (!d) return false;
     std::string text;
@@ -139,16 +145,8 @@ bool Engine::save() {
         text = profile_to_text(profile_, d->name);
     }
     auto path = profile_path(*d);
-    auto tmp = path + L".tmp";
-    FILE* f = _wfopen(tmp.c_str(), L"wb");
-    if (!f) {
-        LOGE("conf", "cannot write %s", narrow(path).c_str());
-        return false;
-    }
-    fwrite(text.data(), 1, text.size(), f);
-    fclose(f);
-    if (!MoveFileExW(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) {
-        LOGE("conf", "cannot replace %s (%lu)", narrow(path).c_str(), GetLastError());
+    if (!write_file(path, text)) {
+        LOGE("conf", "cannot save %s", narrow(path).c_str());
         return false;
     }
     {
@@ -160,18 +158,21 @@ bool Engine::save() {
 }
 
 bool Engine::reload() {
+    std::lock_guard file(profileFileMu_);
     const TabletSpec* d = device();
     if (!d) return false;
     Screen s = screen();
     Profile p = profile_default(*d, s.vw, s.vh);
     bool saved = false;
     FILE* f = _wfopen(profile_path(*d).c_str(), L"rb");
+    if (!f && errno != ENOENT) return false;
     if (f) {
         std::string text;
         char b[4096];
         size_t n;
         while ((n = fread(b, 1, sizeof b, f)) > 0) text.append(b, n);
-        fclose(f);
+        const bool complete = feof(f) && !ferror(f);
+        if (fclose(f) != 0 || !complete || text.empty()) return false;
         std::string warn;
         profile_from_text(text, p, warn);
         if (!warn.empty()) LOGW("conf", "%s: %s", d->name, warn.c_str());
@@ -235,8 +236,12 @@ void Engine::run() {
             }
             quick = 0;
         }
-        const int n = hid_.read(buf_.data(), uint32_t(buf_.size()), stopEv_, rescanEv_);
+        const int n = hid_.read(buf_.data(), uint32_t(buf_.size()), stopEv_, rescanEv_, noiseRequest_);
         const int64_t t = qpc();
+        if (n == -2 || (n > 0 && pendingNoise_.load(std::memory_order_relaxed))) {
+            finish_noise_reset(true);
+            if (n == -2) continue;
+        }
         if (n == 0) {
             if (WaitForSingleObject(stopEv_, 0) == WAIT_OBJECT_0) break;
             LOGI("hid", "rescan requested");
@@ -364,7 +369,13 @@ bool Engine::open_and_init(const HidInfo& info, const TabletSpec& t, const Ident
     dev_.store(&t, std::memory_order_release);
     ident_.store(&id, std::memory_order_release);
     lastReport_ = 0;
-    reload();
+    if (!reload()) {
+        LOGE("conf", "cannot read profile for %s, using defaults for this connection", t.name);
+        std::lock_guard lk(mu_);
+        profile_ = profile_default(t, screen_.vw, screen_.vh);
+        saved_ = false;
+        preview_.reset();
+    }
     dirty_.store(false, std::memory_order_relaxed);
     pickup_settings();
     if (on_change) on_change();
@@ -383,7 +394,11 @@ void Engine::close_device() {
     filt_.reset();
     spec_ = nullptr;
     id_ = nullptr;
-    dev_.store(nullptr, std::memory_order_release);
+    {
+        std::lock_guard lk(noiseRequestMu_);
+        dev_.store(nullptr, std::memory_order_release);
+    }
+    finish_noise_reset(false);
     ident_.store(nullptr, std::memory_order_release);
     if (on_change) on_change();
 }
@@ -420,7 +435,7 @@ void Engine::pickup_settings() {
     filt_.configure(live_);
     rf_.reset(); // start the new profile on the pen
     rf_.configure(live_.rfOuter, live_.rfInner, live_.rfSmoothing, live_.rfKnee, live_.rfLeak);
-    out_.set_screen(s.vw, s.vh);
+    out_.set_screen(s.vw, s.vh, s.vx, s.vy, live_.useCursorPos);
 
     {
         std::lock_guard lk(asyncMu_);
@@ -432,6 +447,9 @@ void Engine::pickup_settings() {
         asyncCfg_.map = map_;
         asyncCfg_.vw = s.vw;
         asyncCfg_.vh = s.vh;
+        asyncCfg_.vx = s.vx;
+        asyncCfg_.vy = s.vy;
+        asyncCfg_.useCursorPos = live_.useCursorPos;
     }
     measureStart_.store(head_.load(std::memory_order_relaxed), std::memory_order_release);
     {
@@ -441,7 +459,7 @@ void Engine::pickup_settings() {
                       float(live_.dcOffsetX), float(live_.dcOffsetY), live_.dcPredict, float(live_.dcPStrength),
                       float(live_.dcPSharpness), float(live_.dcPOffsetX), float(live_.dcPOffsetY));
         predictionBudget_ = {};
-        immediateOut_.set_screen(s.vw, s.vh);
+        immediateOut_.set_screen(s.vw, s.vh, s.vx, s.vy, live_.useCursorPos);
     }
     asyncOn_.store(live_.dcOn || live_.rsOn, std::memory_order_release);
     SetEvent(asyncWake_);
@@ -477,11 +495,6 @@ void Engine::process(const uint8_t* buf, int n, int64_t t) {
         dirty_.store(false, std::memory_order_relaxed);
         pickup_settings();
     }
-    if (resetNoise_.load(std::memory_order_acquire)) {
-        resetNoise_.store(false, std::memory_order_relaxed);
-        noise_.reset();
-        filt_.reset();
-    }
     if (resetHeat_.load(std::memory_order_acquire)) {
         for (auto& row : heat_) for (auto& cell : row) cell.store(0, std::memory_order_relaxed);
         trailHead_.store(0, std::memory_order_release);
@@ -499,6 +512,7 @@ void Engine::process(const uint8_t* buf, int n, int64_t t) {
 
     const bool debug = debug_.load(std::memory_order_relaxed);
     bool moved = false;
+    std::unique_lock edge(outputMu_, std::defer_lock);
     uint32_t h = head_.load(std::memory_order_relaxed);
     double rawX = 0, rawY = 0;
     int band = 0;
@@ -609,6 +623,16 @@ void Engine::process(const uint8_t* buf, int n, int64_t t) {
         }
         const bool async = !clocked && (live_.rsOn || live_.dcOn);
         const bool immediate = async && live_.rsOn && live_.rsImmediate && !live_.dcOn;
+        const bool tip = double(r.pressure) > live_.tipThreshold / 100.0 * double(spec_->maxPressure);
+        // A timer can be asleep when a click arrives. Deliver the actual
+        // position and the edge together, excluding late timer moves.
+        if (async && (tip != tipDown_ || r.buttons != penDown_ || (r.aux && r.auxBits != auxDown_))) {
+            edge.lock();
+            ++edgeVersion_;
+            out_.forget_position();
+            immediateOut_.forget_position();
+            if (map_.to_px(mx, my, px, py)) moved = out_.move(px, py);
+        }
         if (async) {
             // Publish the newest sample for the timer. Immediate mode also
             // delivers every real position here, before another can replace it.
@@ -625,13 +649,15 @@ void Engine::process(const uint8_t* buf, int n, int64_t t) {
         }
         bool wakePrediction = false;
         if (immediate) {
-            std::lock_guard lk(outputMu_);
+            std::unique_lock lk(outputMu_, std::defer_lock);
+            if (!edge.owns_lock()) lk.lock();
             // Complete publication before entering SendInput. Otherwise the
             // prediction thread sees a new target with an old timestamp and
             // spins for the entire system call. It cannot emit until unlock.
             lastPen_.store(t, std::memory_order_seq_cst);
             if (!prev || d >= NoiseModel::kPauseMs) immediateOut_.forget_position();
-            if (map_.to_px(float(mx), float(my), px, py) && immediateOut_.move(px, py) && immediateOut_.flush()) {
+            if (!edge.owns_lock() && map_.to_px(float(mx), float(my), px, py) && immediateOut_.move(px, py) && immediateOut_.flush()) {
+                readerMoves_.store(readerMoves_.load(std::memory_order_relaxed) + 1, std::memory_order_relaxed);
                 if (debug) sent(h, t);
             }
             const auto period = int64_t(reportMsAvg_.load(std::memory_order_relaxed) * qpf() / 1000.0);
@@ -653,7 +679,6 @@ void Engine::process(const uint8_t* buf, int n, int64_t t) {
             if (map_.to_px(mx, my, px, py)) moved = out_.move(px, py);
         }
 
-        const bool tip = double(r.pressure) > live_.tipThreshold / 100.0 * double(spec_->maxPressure);
         if (tip != tipDown_) {
             if (tip) tipIsEraser_ = r.eraser;
             out_.action(tipIsEraser_ ? live_.eraser : live_.tip, tip);
@@ -678,7 +703,11 @@ void Engine::process(const uint8_t* buf, int n, int64_t t) {
         }
     }
 
-    if (out_.flush() && moved && debug) sent(h, t);
+    if (out_.flush() && moved) {
+        readerMoves_.store(readerMoves_.load(std::memory_order_relaxed) + 1, std::memory_order_relaxed);
+        if (debug) sent(h, t);
+    }
+    if (edge.owns_lock()) edge.unlock();
     if (r.pen) {
         if (!filt_.qOn) noise_.feed(rawX, rawY, band, dtMs);
         noiseBand_.store(band, std::memory_order_relaxed);
@@ -716,6 +745,7 @@ void Engine::async_run() {
     Motion motion;
     bool recorded = false;
     Output out;
+    uint32_t edgeSeen = 0;
     bool primed = false;
     float lastX = 0, lastY = 0, velX = 0, velY = 0;
     int64_t lastT = 0, next = 0, lastStroke = 0;
@@ -728,7 +758,7 @@ void Engine::async_run() {
             std::lock_guard lk(asyncMu_);
             cfg = asyncCfg_;
             cfgVer = ver;
-            out.set_screen(cfg.vw, cfg.vh);
+            out.set_screen(cfg.vw, cfg.vh, cfg.vx, cfg.vy, cfg.useCursorPos);
             motion = {};
             next = 0;
             primed = false;
@@ -849,7 +879,12 @@ void Engine::async_run() {
         // wins: the next report will wake us with a newer target.
         {
             std::unique_lock gate(outputMu_, std::defer_lock);
+            if (!cfg.immediate && !dcGate.owns_lock()) gate.lock();
             if (!cfg.immediate || (!fresh && gate.try_lock())) {
+                if (edgeSeen != edgeVersion_) {
+                    edgeSeen = edgeVersion_;
+                    out.forget_position();
+                }
                 Output& cursor = cfg.immediate ? immediateOut_ : out;
                 // Never let a late prediction overtake a fresh position or a lift.
                 if (asyncVer_.load(std::memory_order_acquire) != cfgVer ||
@@ -861,6 +896,7 @@ void Engine::async_run() {
                     cfg.map.to_px(ox, oy, px, py)) {
                     const bool moved = cursor.move(px, py);
                     if (cursor.flush() && moved) {
+                        timerMoves_.store(timerMoves_.load(std::memory_order_relaxed) + 1, std::memory_order_relaxed);
                         if (cfg.immediate) predictionBudget_.complete(qpc(), lastT, reportTicks, qpf());
                         else if (!recorded && debug_.load(std::memory_order_relaxed)) {
                             sent(reportId, lastT);
@@ -918,8 +954,13 @@ Stats Engine::stats() {
 
     // cursor updates of the output-rate stage
     const uint32_t ticks = outTicks_.load(std::memory_order_relaxed);
-    if (outTicksAt_ && now > outTicksAt_)
-        s.outHz = double(ticks - outTicksPrev_) * double(f) / double(now - outTicksAt_);
+    const uint32_t moves = readerMoves_.load(std::memory_order_relaxed) + timerMoves_.load(std::memory_order_relaxed);
+    if (outTicksAt_ && now > outTicksAt_) {
+        const double scale = double(f) / double(now - outTicksAt_);
+        s.outHz = double(ticks - outTicksPrev_) * scale;
+        s.moveHz = double(moves - movesPrev_) * scale;
+    }
+    movesPrev_ = moves;
     outTicksAt_ = now;
     outTicksPrev_ = ticks;
 
@@ -986,10 +1027,11 @@ Stats Engine::stats() {
     double var = 0;
     for (double v : iv) var += (v - s.avgMs) * (v - s.avgMs);
     s.jitterMs = std::sqrt(var / double(iv.size()));
-    std::sort(iv.begin(), iv.end());
-    s.p99Ms = iv[(iv.size() * 99 + 99) / 100 - 1];
+    const auto p99 = iv.begin() + (iv.size() * 99 + 99) / 100 - 1;
+    std::nth_element(iv.begin(), p99, iv.end());
+    s.p99Ms = *p99;
     s.hz = active && s.avgMs > 0 ? 1000.0 / s.avgMs : 0;
-    if (!active) s.outHz = 0;
+    if (!active) s.outHz = s.moveHz = 0;
     peak_ = std::max(peak_, s.hz);
     s.peakHz = peak_;
     return s;
@@ -1024,6 +1066,38 @@ NoiseSnap Engine::noise() const {
     return s;
 }
 
+// Single IPC reader. Wake an idle HID read, cancel before another device opens.
+bool Engine::reset_noise() {
+    {
+        std::lock_guard lk(noiseRequestMu_);
+        if (!device() || pendingNoise_) return false;
+        ResetEvent(noiseDone_);
+        pendingNoise_ = true;
+        noiseApplied_ = false;
+        SetEvent(noiseRequest_);
+    }
+    WaitForSingleObject(noiseDone_, 1500);
+    std::lock_guard lk(noiseRequestMu_);
+    pendingNoise_ = false;
+    ResetEvent(noiseRequest_);
+    return noiseApplied_;
+}
+
+void Engine::finish_noise_reset(bool apply) {
+    std::lock_guard lk(noiseRequestMu_);
+    if (!pendingNoise_) return;
+    if (apply) {
+        std::lock_guard file(noiseFileMu_);
+        noise_.reset();
+        filt_.reset();
+        noiseSavedN_ = -1;
+    }
+    pendingNoise_ = false;
+    noiseApplied_ = apply;
+    ResetEvent(noiseRequest_);
+    SetEvent(noiseDone_);
+}
+
 void Engine::save_noise() {
     // housekeeping (every minute) and the reader (tablet gone) may both call it, and it must never run while
     // load_noise has the model half reset: it would write zeros over the learned file
@@ -1034,13 +1108,14 @@ void Engine::save_noise() {
     for (int b = 0; b < NoiseModel::kBuckets; b++) total += noise_.n[b];
     if (total == noiseSavedN_) return;  // nothing learned since the last write
     auto path = config_dir() + L"\\tablets\\" + widen(d->name) + L".noise";
-    FILE* f = _wfopen(path.c_str(), L"wb");
-    if (!f) return;
-    fprintf(f, "# nib core sensor noise model: band sum-of-squared-second-differences samples\n");
-    for (int b = 0; b < NoiseModel::kBuckets; b++)
-        fprintf(f, "%d %.12g %.12g\n", b, noise_.s2[b].load(std::memory_order_relaxed), noise_.n[b].load(std::memory_order_relaxed));
-    fclose(f);
-    noiseSavedN_ = total;
+    std::string text = "# nib core sensor noise model: band sum-of-squared-second-differences samples\n";
+    char line[128];
+    for (int b = 0; b < NoiseModel::kBuckets; b++) {
+        snprintf(line, sizeof line, "%d %.12g %.12g\n", b, noise_.s2[b].load(std::memory_order_relaxed), noise_.n[b].load(std::memory_order_relaxed));
+        text += line;
+    }
+    if (write_file(path, text)) noiseSavedN_ = total;
+    else LOGW("noise", "cannot save noise model for %s", d->name);
 }
 
 void Engine::load_noise(const TabletSpec& d) {

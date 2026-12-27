@@ -18,6 +18,8 @@ public sealed class Profile
 {
     public Area Tablet = new(), Display = new();
     public bool Clip = true, Limit, Lock = true;
+    public bool UseCursorPos;
+    public string OutputMethod => UseCursorPos ? "setcursorpos" : "sendinput";
     public double TipThreshold = 1;
     public string Tip = "mouse left", Eraser = "mouse left";
     public string[] Pen = ["mouse right", "mouse middle", "none"];
@@ -102,6 +104,7 @@ public sealed class Profile
                     break;
                 case "area.clip": p.Clip = OnOff(t, p.Clip); break;
                 case "area.limit": p.Limit = OnOff(t, p.Limit); break;
+                case "output.method": p.UseCursorPos = rest.Equals("setcursorpos", StringComparison.OrdinalIgnoreCase); break;
                 case "area.lock": p.Lock = OnOff(t, p.Lock); break;
                 case "tip.threshold" when nums.Length >= 1: p.TipThreshold = Math.Clamp(nums[0], 0, 100); break;
                 case "filter.quiet":
@@ -210,6 +213,7 @@ public sealed class Profile
         L("area.clip", Clip ? "on" : "off");
         L("area.limit", Limit ? "on" : "off");
         L("area.lock", Lock ? "on" : "off");
+        L("output.method", OutputMethod);
         L("tip.threshold", N(TipThreshold));
         L("bind.tip", Tip);
         L("bind.eraser", Eraser);
@@ -230,7 +234,7 @@ public sealed class Profile
 
 public static class Version
 {
-    public const string Number = "0.6.5";
+    public const string Number = "0.6.7";
     public const string Codename = "5b";
 }
 
@@ -264,10 +268,10 @@ public sealed record Monitor(int X, int Y, int W, int H, bool Primary);
 
 public sealed record ScreenInfo(int X, int Y, int W, int H, IReadOnlyList<Monitor> Monitors);
 
-/// <summary>OutHz: cursor updates per second of the output-rate stage (devocub / resample), 0 when it is off or idle.</summary>
+/// <summary>MoveHz counts accepted moves. OutHz counts ticks per second of the output-rate stage (devocub / resample), 0 when it is off or idle.</summary>
 public sealed record StatsInfo(double Hz, double AvgMs, double MinMs, double MaxMs, double P99Ms, double JitterMs, double PeakHz, long Total,
                                double CoreAvgUs, double CoreMaxUs, double OutHz, double Send50 = 0, double Send95 = 0,
-                               double Send99 = 0, int Sent = 0, int Measured = 0);
+                               double Send99 = 0, int Sent = 0, int Measured = 0, double MoveHz = 0);
 
 /// <summary>The core's learned sensor noise: per hover band (0 = touching) sample count and sigma in micrometres.</summary>
 public sealed record NoiseInfo(int Band, int QuietRadiusUm, double[] Samples, double[] SigmaUm);

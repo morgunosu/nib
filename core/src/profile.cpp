@@ -108,6 +108,7 @@ std::string profile_to_text(const Profile& p, std::string_view tabletName) {
     line("area.clip", onoff(p.clip));
     line("area.limit", onoff(p.limit));
     line("area.lock", onoff(p.lock));
+    line("output.method", p.useCursorPos ? "setcursorpos" : "sendinput");
     s += "\n# bindings: none | mouse left|right|middle|x1|x2 | key <name>[+<name>...]\n";
     line("tip.threshold", num(p.tipThreshold));
     line("bind.tip", action_to_text(p.tip));
@@ -198,6 +199,10 @@ bool profile_from_text(std::string_view text, Profile& p, std::string& warnings)
                 continue;
             }
             (key == "area.clip" ? p.clip : key == "area.limit" ? p.limit : p.lock) = v;
+        } else if (key == "output.method") {
+            const auto method = lower(rest);
+            p.useCursorPos = method == "setcursorpos";
+            if (!p.useCursorPos && method != "sendinput") warn("unknown output method, using sendinput");
         } else if (key == "tip.threshold") {
             if (n.empty()) {
                 warn("expected a number");

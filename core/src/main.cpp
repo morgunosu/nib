@@ -123,9 +123,10 @@ int main(int argc, char** argv) {
         // Aggregate only on the housekeeping thread, including while in the tray.
         if (now - checkAt >= qpf()) {
             checkAt = now;
+            engine.retry_releases(); // even if the tablet is now disconnected
             const auto failed = Output::failedBatches.load(std::memory_order_relaxed);
             if (failed != failures && (!failures || now - healthAt >= 60 * qpf())) {
-                LOGW("input", "SendInput rejected or partially sent %llu batches (total %llu)", failed - failures, failed);
+                LOGW("input", "Windows rejected or partially sent %llu batches (total %llu)", failed - failures, failed);
                 failures = failed;
             }
             const bool heartbeat = now - healthAt >= 60 * qpf();

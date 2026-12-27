@@ -18,6 +18,7 @@ public sealed class DebugPage : Section
     private HzGraph graph = null!, delay = null!, jitter = null!;
     private TextBlock? percentiles;
     private TextBlock? hz, outHz, stats, pen, raw, coreInfo;
+    private TextBlock? delayHeading;
     private readonly DispatcherTimer procTimer;
     private SelectableTextBlock? heat;
     private HeatInfo? frame;
@@ -47,8 +48,10 @@ public sealed class DebugPage : Section
         var hzRow = Ui.Row(hz, Ui.T("Hz", "h"), outHz);
         hzRow.Spacing = 10;
         percentiles = Ui.T("waiting for movement");
+        delayHeading = Ui.H("");
         var left = Ui.Col(hzRow, graph, Ui.T("interval jitter  ·  standard deviation", "dim"), jitter,
-            Ui.H("hid read to sendinput   /   p99"), delay, percentiles, stats);
+            delayHeading, delay, percentiles, stats);
+        UpdateDelayHeading();
         ToolTip.SetTip(delay, "last second, first successful cursor send per report. includes scheduling, excludes usb, game and display. duplicate or superseded positions may have no send.");
         left.Width = 520;
         heat = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, FontFamily = Ui.Mono, Foreground = Ui.Fg, FontSize = 12 };
@@ -105,8 +108,15 @@ public sealed class DebugPage : Section
         host.Children.Add(t);
     }
 
+    private void UpdateDelayHeading()
+    {
+        var text = $"hid read to {Core.I.Profile?.OutputMethod ?? "sendinput"}   /   p99";
+        if (delayHeading != null && delayHeading.Text != text) delayHeading.Text = text;
+    }
+
     public override void OnStats(StatsInfo s)
     {
+        UpdateDelayHeading();
         if (hz == null) return;
         graph.Push(s.Hz);
         jitter.Push(s.Hz > 0 ? s.JitterMs : 0);
@@ -127,7 +137,7 @@ public sealed class DebugPage : Section
               $"reader cost   {s.CoreAvgUs,8:0.0} us avg, {s.CoreMaxUs:0.0} us max";
         var p = Core.I.Profile;
         var stage = p is { DcOn: true } ? "devocub" : p is { RsOn: true } ? "resample" : null;
-        outHz!.Text = stage == null ? "" : s.OutHz >= 1 ? $"-> {s.OutHz:0} ticks/s ({stage})" : $"-> {stage} waits for the pen";
+        outHz!.Text = stage == null ? $"{s.MoveHz:0} moves/s" : $"{s.MoveHz:0} moves/s | {s.OutHz:0} ticks/s ({stage})";
     }
 
     public override void OnPen(PenInfo p)
