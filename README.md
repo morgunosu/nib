@@ -8,7 +8,7 @@
   <a href="https://hits.sh/github.com/morgunosu/nib/"><img alt="README views" src="https://hits.sh/github.com/morgunosu/nib.svg?label=README%20views&amp;color=83c3fa&amp;labelColor=242a27"></a>
   <a href="https://github.com/morgunosu/nib/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/morgunosu/nib?style=flat&amp;color=ffbd79&amp;labelColor=242a27"></a>
   <a href="https://github.com/morgunosu/nib/actions/workflows/windows.yml"><img alt="Windows build and tests" src="https://github.com/morgunosu/nib/actions/workflows/windows.yml/badge.svg?branch=main"></a>
-  <a href="LICENSE"><img alt="GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-83c3fa?labelColor=242a27"></a>
+  <a href="nib/LICENSE"><img alt="GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-83c3fa?labelColor=242a27"></a>
 </p>
 
 <p align="center">A Windows tablet driver for osu! with a Rust core.<br>
