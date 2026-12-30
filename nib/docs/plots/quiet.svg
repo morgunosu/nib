@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="522" viewBox="0 0 1120 522" role="img" aria-labelledby="title"><title id="title">A steady pen, before and after Quiet · 1,000 Hz   ·   simulated sensor noise</title>
+<rect x="0" y="0" width="1120.00" height="522" rx="18" fill="#0b100e"/>
+<rect x="60" y="26" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="26" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="29" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="29" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="32" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="35" width="12.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="35" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="35" width="12.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="38" width="15.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="38" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="38" width="15.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="78" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="78" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="78" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="50" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="50" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="50" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="50" width="15.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="53" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="53" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="53" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="53" width="12.00" height="3" rx="0" fill="#98df72"/>
+<text x="109" y="49" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="700" fill="#98df72" text-anchor="start">02  /  QUIET   /   AUTO 5 + 2</text>
+<text x="1074" y="49" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="end">1,000 Hz   ·   simulated sensor noise</text>
+<text x="40" y="114" font-family="Segoe UI,Arial,sans-serif" font-size="40" font-weight="700" fill="#f5f7f4" text-anchor="start">A steady pen, before and after Quiet</text>
+<path d="M535 167L569 167" stroke="#83928c" stroke-width="5"/>
+<text x="581" y="174" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="400" fill="#f5f7f4" text-anchor="start">raw</text>
+<path d="M694 167L728 167" stroke="#98df72" stroke-width="5"/>
+<text x="740" y="174" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="400" fill="#f5f7f4" text-anchor="start">quiet</text>
+<text x="1073" y="174" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="23" font-weight="700" fill="#98df72" text-anchor="end">−59.8% RMS</text>
+<path d="M116 436.0L1054 436.0" stroke="#29342f" stroke-width="1.6"/>
+<text x="94" y="443.0" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="end">-60</text>
+<path d="M116 382.0L1054 382.0" stroke="#29342f" stroke-width="1.6"/>
+<text x="94" y="389.0" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="end">-30</text>
+<path d="M116 328.0L1054 328.0" stroke="#48554e" stroke-width="1.6"/>
+<text x="94" y="335.0" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="end">0</text>
+<path d="M116 274.0L1054 274.0" stroke="#29342f" stroke-width="1.6"/>
+<text x="94" y="281.0" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="end">30</text>
+<path d="M116 220.0L1054 220.0" stroke="#29342f" stroke-width="1.6"/>
+<text x="94" y="227.0" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="end">60</text>
+<path d="M116.0 220.0L116.0 436.0" stroke="#29342f" stroke-width="1"/>
+<text x="116.0" y="485" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="middle">0</text>
+<path d="M272.33333333333337 220.0L272.33333333333337 436.0" stroke="#29342f" stroke-width="1"/>
+<text x="272.33333333333337" y="485" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="middle">20</text>
+<path d="M428.6666666666667 220.0L428.6666666666667 436.0" stroke="#29342f" stroke-width="1"/>
+<text x="428.6666666666667" y="485" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="middle">40</text>
+<path d="M585.0 220.0L585.0 436.0" stroke="#29342f" stroke-width="1"/>
+<text x="585.0" y="485" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="middle">60</text>
+<path d="M741.3333333333334 220.0L741.3333333333334 436.0" stroke="#29342f" stroke-width="1"/>
+<text x="741.3333333333334" y="485" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="middle">80</text>
+<path d="M897.6666666666666 220.0L897.6666666666666 436.0" stroke="#29342f" stroke-width="1"/>
+<text x="897.6666666666666" y="485" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="middle">100</text>
+<path d="M1054.0 220.0L1054.0 436.0" stroke="#29342f" stroke-width="1"/>
+<text x="1054.0" y="485" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="middle">120 ms</text>
+<text x="43" y="174" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="21" font-weight="400" fill="#adbbb5" text-anchor="start">µm</text>
+<polyline points="116.00,314.57 123.82,296.63 131.63,336.05 139.45,376.47 147.27,335.05 155.08,298.36 162.90,355.97 170.72,386.51 178.53,261.19 186.35,245.32 194.17,245.71 201.98,323.56 209.80,368.38 217.62,328.94 225.43,243.81 233.25,310.85 241.07,383.26 248.88,389.56 256.70,331.70 264.52,287.24 272.33,286.29 280.15,284.78 287.97,302.10 295.78,295.29 303.60,405.18 311.42,374.55 319.23,342.07 327.05,358.57 334.87,331.21 342.68,438.42 350.50,287.95 358.32,381.01 366.13,307.27 373.95,328.20 381.77,308.80 389.58,327.92 397.40,275.19 405.22,404.01 413.03,269.26 420.85,248.57 428.67,298.86 436.48,416.68 444.30,245.77 452.12,360.08 459.93,361.38 467.75,378.05 475.57,350.47 483.38,310.80 491.20,337.42 499.02,384.16 506.83,329.68 514.65,292.23 522.47,321.84 530.28,387.94 538.10,315.69 545.92,309.84 553.73,332.66 561.55,376.99 569.37,325.09 577.18,304.30 585.00,328.57 592.82,417.09 600.63,363.69 608.45,397.44 616.27,346.34 624.08,433.68 631.90,324.46 639.72,236.86 647.53,330.95 655.35,341.98 663.17,368.31 670.98,264.71 678.80,282.44 686.62,305.26 694.43,320.52 702.25,359.31 710.07,335.00 717.88,320.85 725.70,257.02 733.52,380.54 741.33,339.50 749.15,288.64 756.97,362.41 764.78,325.40 772.60,330.10 780.42,265.47 788.23,353.40 796.05,319.79 803.87,348.97 811.68,371.33 819.50,309.97 827.32,279.34 835.13,322.90 842.95,325.35 850.77,202.63 858.58,380.02 866.40,310.32 874.22,312.59 882.03,351.15 889.85,322.93 897.67,390.07 905.48,313.90 913.30,288.93 921.12,235.11 928.93,246.89 936.75,336.42 944.57,303.19 952.38,292.78 960.20,308.78 968.02,343.81 975.83,323.50 983.65,286.34 991.47,232.17 999.28,329.53 1007.10,296.59 1014.92,320.24 1022.73,340.52 1030.55,347.28 1038.37,412.07 1046.18,340.58 1054.00,334.96" fill="none" stroke="#83928c" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.4" />
+<polyline points="116.00,319.72 123.82,319.26 131.63,320.68 139.45,325.71 147.27,325.90 155.08,325.28 162.90,326.14 170.72,331.25 178.53,324.09 186.35,314.74 194.17,307.50 201.98,308.10 209.80,315.54 217.62,315.81 225.43,298.69 233.25,299.75 241.07,312.17 248.88,321.04 256.70,321.25 264.52,320.48 272.33,319.03 280.15,312.97 287.97,312.75 295.78,312.40 303.60,337.56 311.42,338.53 319.23,338.80 327.05,339.20 334.87,338.82 342.68,358.14 350.50,351.27 358.32,351.86 366.13,348.73 373.95,347.79 381.77,346.05 389.58,345.63 397.40,338.93 405.22,344.64 413.03,335.86 420.85,322.50 428.67,321.91 436.48,341.05 444.30,310.54 452.12,325.81 459.93,326.68 467.75,329.28 475.57,329.75 483.38,328.30 491.20,328.48 499.02,331.90 506.83,331.78 514.65,328.78 522.47,328.64 530.28,333.40 538.10,333.04 545.92,332.53 553.73,332.53 561.55,337.17 569.37,335.91 577.18,335.28 585.00,335.15 592.82,350.37 600.63,351.37 608.45,353.53 616.27,353.38 624.08,364.73 631.90,363.42 639.72,324.57 647.53,324.84 655.35,325.18 663.17,326.72 670.98,317.03 678.80,316.16 686.62,313.31 694.43,313.52 702.25,318.04 710.07,318.38 717.88,318.48 725.70,301.95 733.52,313.20 741.33,313.78 749.15,312.53 756.97,315.07 764.78,315.98 772.60,316.35 780.42,311.59 788.23,312.99 796.05,314.26 803.87,317.69 811.68,325.01 819.50,324.71 827.32,320.89 835.13,320.93 842.95,321.13 850.77,288.28 858.58,308.19 866.40,308.23 874.22,308.33 882.03,310.62 889.85,312.49 897.67,324.48 905.48,323.97 913.30,323.06 921.12,309.18 928.93,304.46 936.75,306.00 944.57,305.94 952.38,305.60 960.20,305.71 968.02,306.77 975.83,307.16 983.65,306.75 991.47,298.54 999.28,299.58 1007.10,299.52 1014.92,299.93 1022.73,301.67 1030.55,304.11 1038.37,328.26 1046.18,329.41 1054.00,329.52" fill="none" stroke="#98df72" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.8" />
+</svg>

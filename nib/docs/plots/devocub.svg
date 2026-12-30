@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="522" viewBox="0 0 1120 522" role="img" aria-labelledby="title"><title id="title">What prediction changes on a turn · 1,000 Hz   ·   15 ms smoothing</title>
+<rect x="0" y="0" width="1120.00" height="522" rx="18" fill="#0b100e"/>
+<rect x="60" y="26" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="26" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="29" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="29" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="32" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="35" width="12.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="35" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="35" width="12.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="38" width="15.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="38" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="38" width="15.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="78" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="78" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="78" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="50" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="50" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="50" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="50" width="15.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="53" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="53" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="53" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="53" width="12.00" height="3" rx="0" fill="#98df72"/>
+<text x="109" y="49" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="700" fill="#98df72" text-anchor="start">03  /  DEVOCUB   /   SIMPLE</text>
+<text x="1074" y="49" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="end">1,000 Hz   ·   15 ms smoothing</text>
+<text x="40" y="114" font-family="Segoe UI,Arial,sans-serif" font-size="40" font-weight="700" fill="#f5f7f4" text-anchor="start">What prediction changes on a turn</text>
+<path d="M335 167L369 167" stroke="#83928c" stroke-width="5"/>
+<text x="381" y="174" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="400" fill="#f5f7f4" text-anchor="start">pen</text>
+<path d="M501 167L535 167" stroke="#83c3fa" stroke-width="5"/>
+<text x="547" y="174" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="400" fill="#f5f7f4" text-anchor="start">prediction off</text>
+<path d="M803 167L837 167" stroke="#98df72" stroke-width="5"/>
+<text x="849" y="174" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="400" fill="#f5f7f4" text-anchor="start">prediction on</text>
+<path d="M116 438L1054 438" stroke="#48554e" stroke-width="1.6"/>
+<text x="94" y="445" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="end">0</text>
+<path d="M116 368L1054 368" stroke="#29342f" stroke-width="1.6"/>
+<text x="94" y="375" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="end">5</text>
+<path d="M116 298L1054 298" stroke="#29342f" stroke-width="1.6"/>
+<text x="94" y="305" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="end">10</text>
+<path d="M116 228L1054 228" stroke="#29342f" stroke-width="1.6"/>
+<text x="94" y="235" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="end">15</text>
+<path d="M116.0 228L116.0 438" stroke="#29342f" stroke-width="1"/>
+<text x="116.0" y="485" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="middle">0</text>
+<path d="M280.56140350877195 228L280.56140350877195 438" stroke="#29342f" stroke-width="1"/>
+<text x="280.56140350877195" y="485" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="middle">10</text>
+<path d="M445.12280701754383 228L445.12280701754383 438" stroke="#29342f" stroke-width="1"/>
+<text x="445.12280701754383" y="485" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="middle">20</text>
+<path d="M609.6842105263158 228L609.6842105263158 438" stroke="#29342f" stroke-width="1"/>
+<text x="609.6842105263158" y="485" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="middle">30</text>
+<path d="M774.2456140350877 228L774.2456140350877 438" stroke="#29342f" stroke-width="1"/>
+<text x="774.2456140350877" y="485" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="middle">40</text>
+<path d="M938.8070175438596 228L938.8070175438596 438" stroke="#29342f" stroke-width="1"/>
+<text x="938.8070175438596" y="485" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="middle">50</text>
+<path d="M1054.0 228L1054.0 438" stroke="#29342f" stroke-width="1"/>
+<text x="1054.0" y="485" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="middle">57 ms</text>
+<text x="43" y="174" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="21" font-weight="400" fill="#adbbb5" text-anchor="start">mm</text>
+<polyline points="116.00,438.00 132.46,438.00 148.91,438.00 165.37,438.00 181.82,438.00 198.28,438.00 214.74,438.00 231.19,438.00 247.65,417.00 264.11,396.00 280.56,375.00 297.02,354.00 313.47,333.00 329.93,312.00 346.39,291.00 362.84,270.00 379.30,249.00 395.75,228.00 412.21,228.00 428.67,228.00 445.12,228.00 461.58,228.00 478.04,228.00 494.49,228.00 510.95,228.00 527.40,228.00 543.86,228.00 560.32,228.00 576.77,228.00 593.23,228.00 609.68,228.00 626.14,228.00 642.60,228.00 659.05,249.00 675.51,270.00 691.96,291.00 708.42,312.00 724.88,333.00 741.33,354.00 757.79,375.00 774.25,396.00 790.70,417.00 807.16,438.00 823.61,438.00 840.07,438.00 856.53,438.00 872.98,438.00 889.44,438.00 905.89,438.00 922.35,438.00 938.81,438.00 955.26,438.00 971.72,438.00 988.18,438.00 1004.63,438.00 1021.09,438.00 1037.54,438.00 1054.00,438.00" fill="none" stroke="#83928c" stroke-linejoin="round" stroke-linecap="round" stroke-width="3" stroke-dasharray="7 7"/>
+<polyline points="116.00,438.00 132.46,438.00 148.91,438.00 165.37,438.00 181.82,438.00 198.28,438.00 214.74,438.00 231.19,438.00 247.65,435.69 264.11,430.28 280.56,422.54 297.02,412.87 313.47,401.57 329.93,388.87 346.39,374.98 362.84,360.08 379.30,344.30 395.75,327.78 412.21,313.62 428.67,301.49 445.12,291.10 461.58,282.22 478.04,274.64 494.49,268.17 510.95,262.69 527.40,258.06 543.86,254.17 560.32,250.94 576.77,248.28 593.23,246.11 609.68,244.35 626.14,242.92 642.60,241.76 659.05,241.88 675.51,245.44 691.96,251.74 708.42,260.21 724.88,270.50 741.33,282.32 757.79,295.47 774.25,309.73 790.70,324.97 807.16,341.02 823.61,354.78 840.07,366.57 856.53,376.66 872.98,385.28 889.44,392.65 905.89,398.92 922.35,404.23 938.81,408.72 955.26,412.48 971.72,415.59 988.18,418.16 1004.63,420.25 1021.09,421.94 1037.54,423.32 1054.00,424.44" fill="none" stroke="#83c3fa" stroke-linejoin="round" stroke-linecap="round" stroke-width="4" />
+<polyline points="116.00,438.00 132.46,438.00 148.91,438.00 165.37,438.00 181.82,438.00 198.28,438.00 214.74,438.00 231.19,438.00 247.65,432.99 264.11,425.57 280.56,416.16 297.02,405.09 313.47,392.58 329.93,378.86 346.39,364.10 362.84,348.45 379.30,332.03 395.75,314.96 412.21,300.33 428.67,287.79 445.12,277.06 461.58,267.87 478.04,260.03 494.49,253.34 510.95,247.66 527.40,242.86 543.86,238.82 560.32,235.46 576.77,232.68 593.23,230.42 609.68,228.57 626.14,227.08 642.60,225.86 659.05,231.21 675.51,238.89 691.96,248.52 708.42,259.79 724.88,272.45 741.33,286.31 757.79,301.19 774.25,316.94 790.70,333.45 807.16,350.59 823.61,365.29 840.07,377.88 856.53,388.66 872.98,397.89 889.44,405.77 905.89,412.48 922.35,418.19 938.81,423.02 955.26,427.08 971.72,430.46 988.18,433.24 1004.63,435.53 1021.09,437.38 1037.54,438.88 1054.00,440.10" fill="none" stroke="#98df72" stroke-linejoin="round" stroke-linecap="round" stroke-width="4" />
+</svg>

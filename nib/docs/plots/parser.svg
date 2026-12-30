@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="418" viewBox="0 0 1120 418" role="img" aria-labelledby="title"><title id="title">Time to decode one pen report · CTL-472   ·   11,999 reports per pass</title>
+<rect x="0" y="0" width="1120.00" height="418" rx="18" fill="#0b100e"/>
+<rect x="60" y="26" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="26" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="29" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="29" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="32" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="35" width="12.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="35" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="35" width="12.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="38" width="15.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="38" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="38" width="15.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="78" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="78" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="78" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="50" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="50" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="50" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="50" width="15.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="53" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="53" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="53" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="53" width="12.00" height="3" rx="0" fill="#98df72"/>
+<text x="109" y="49" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="700" fill="#98df72" text-anchor="start">01  /  PARSER   /   RUST BETA</text>
+<text x="1074" y="49" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="end">CTL-472   ·   11,999 reports per pass</text>
+<text x="40" y="114" font-family="Segoe UI,Arial,sans-serif" font-size="40" font-weight="700" fill="#f5f7f4" text-anchor="start">Time to decode one pen report</text>
+<path d="M292 155L292 345" stroke="#29342f" stroke-width="1.5"/>
+<text x="292" y="379" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="400" fill="#adbbb5" text-anchor="middle">0</text>
+<path d="M452 155L452 345" stroke="#29342f" stroke-width="1.5"/>
+<text x="452" y="379" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="400" fill="#adbbb5" text-anchor="middle">4</text>
+<path d="M612 155L612 345" stroke="#29342f" stroke-width="1.5"/>
+<text x="612" y="379" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="400" fill="#adbbb5" text-anchor="middle">8</text>
+<path d="M772 155L772 345" stroke="#29342f" stroke-width="1.5"/>
+<text x="772" y="379" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="400" fill="#adbbb5" text-anchor="middle">12</text>
+<path d="M932 155L932 345" stroke="#29342f" stroke-width="1.5"/>
+<text x="932" y="379" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="400" fill="#adbbb5" text-anchor="middle">16 ns</text>
+<text x="42" y="196" font-family="Segoe UI,Arial,sans-serif" font-size="23" font-weight="700" fill="#98df72" text-anchor="start">nib  0.6.8 beta</text>
+<rect x="292" y="175" width="488.04" height="26" rx="4" fill="#98df72"/>
+<text x="1074" y="196" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="24" font-weight="700" fill="#98df72" text-anchor="end">12.20 ns</text>
+<text x="42" y="258" font-family="Segoe UI,Arial,sans-serif" font-size="23" font-weight="700" fill="#83c3fa" text-anchor="start">NextTabletDriver</text>
+<rect x="292" y="237" width="519.04" height="26" rx="4" fill="#83c3fa"/>
+<text x="1074" y="258" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="24" font-weight="700" fill="#83c3fa" text-anchor="end">12.98 ns</text>
+<text x="42" y="320" font-family="Segoe UI,Arial,sans-serif" font-size="23" font-weight="700" fill="#b0bab7" text-anchor="start">OpenTabletDriver</text>
+<rect x="292" y="299" width="516.72" height="26" rx="4" fill="#b0bab7"/>
+<text x="1074" y="320" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="24" font-weight="700" fill="#b0bab7" text-anchor="end">12.92 ns</text>
+</svg>

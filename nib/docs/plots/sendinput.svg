@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="533" viewBox="0 0 1120 533" role="img" aria-labelledby="title"><title id="title">Time to return from SendInput · CPU load   ·   p99 in microseconds</title>
+<rect x="0" y="0" width="1120.00" height="533" rx="18" fill="#0b100e"/>
+<rect x="60" y="26" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="26" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="29" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="29" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="32" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="35" width="12.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="35" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="35" width="12.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="38" width="15.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="38" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="38" width="15.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="78" y="41" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="78" y="44" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="78" y="47" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="50" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="50" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="50" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="50" width="15.00" height="3" rx="0" fill="#98df72"/>
+<rect x="42" y="53" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="51" y="53" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="60" y="53" width="6.00" height="3" rx="0" fill="#98df72"/>
+<rect x="69" y="53" width="12.00" height="3" rx="0" fill="#98df72"/>
+<text x="109" y="49" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="700" fill="#ffbd79" text-anchor="start">04  /  ARCHIVE   /   C++ CORE</text>
+<text x="1074" y="49" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="19" font-weight="400" fill="#adbbb5" text-anchor="end">CPU load   ·   p99 in microseconds</text>
+<text x="40" y="114" font-family="Segoe UI,Arial,sans-serif" font-size="40" font-weight="700" fill="#f5f7f4" text-anchor="start">Time to return from SendInput</text>
+<path d="M42 159L76 159" stroke="#98df72" stroke-width="5"/>
+<text x="88" y="166" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="400" fill="#f5f7f4" text-anchor="start">nib  0.6.1 dev</text>
+<path d="M362 159L396 159" stroke="#83c3fa" stroke-width="5"/>
+<text x="408" y="166" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="400" fill="#f5f7f4" text-anchor="start">OpenTabletDriver  0.6.8.1</text>
+<path d="M315.0 198L315.0 460" stroke="#29342f" stroke-width="1.5"/>
+<text x="315.0" y="500" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="400" fill="#adbbb5" text-anchor="middle">0</text>
+<path d="M468.3 198L468.3 460" stroke="#29342f" stroke-width="1.5"/>
+<text x="468.3" y="500" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="400" fill="#adbbb5" text-anchor="middle">350</text>
+<path d="M621.6 198L621.6 460" stroke="#29342f" stroke-width="1.5"/>
+<text x="621.6" y="500" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="400" fill="#adbbb5" text-anchor="middle">700</text>
+<path d="M774.9 198L774.9 460" stroke="#29342f" stroke-width="1.5"/>
+<text x="774.9" y="500" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="400" fill="#adbbb5" text-anchor="middle">1050</text>
+<path d="M928.2 198L928.2 460" stroke="#29342f" stroke-width="1.5"/>
+<text x="928.2" y="500" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="400" fill="#adbbb5" text-anchor="middle">1400 µs</text>
+<text x="42" y="234" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" fill="#f5f7f4" text-anchor="start">Direct</text>
+<rect x="315" y="207" width="87.64" height="16" rx="3" fill="#98df72"/>
+<text x="1074" y="223" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="700" fill="#98df72" text-anchor="end">200.10</text>
+<rect x="315" y="230" width="151.50" height="16" rx="3" fill="#83c3fa"/>
+<text x="1074" y="246" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="700" fill="#83c3fa" text-anchor="end">345.90</text>
+<text x="42" y="302" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" fill="#f5f7f4" text-anchor="start">Radial Follow</text>
+<rect x="315" y="275" width="121.02" height="16" rx="3" fill="#98df72"/>
+<text x="1074" y="291" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="700" fill="#98df72" text-anchor="end">276.30</text>
+<rect x="315" y="298" width="169.70" height="16" rx="3" fill="#83c3fa"/>
+<text x="1074" y="314" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="700" fill="#83c3fa" text-anchor="end">387.45</text>
+<text x="42" y="370" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" fill="#f5f7f4" text-anchor="start">Devocub</text>
+<rect x="315" y="343" width="126.91" height="16" rx="3" fill="#98df72"/>
+<text x="1074" y="359" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="700" fill="#98df72" text-anchor="end">289.75</text>
+<rect x="315" y="366" width="511.43" height="16" rx="3" fill="#83c3fa"/>
+<text x="1074" y="382" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="700" fill="#83c3fa" text-anchor="end">1,167.65</text>
+<text x="42" y="438" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" fill="#f5f7f4" text-anchor="start">Devocub + prediction</text>
+<rect x="315" y="411" width="112.26" height="16" rx="3" fill="#98df72"/>
+<text x="1074" y="427" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="700" fill="#98df72" text-anchor="end">256.30</text>
+<rect x="315" y="434" width="562.57" height="16" rx="3" fill="#83c3fa"/>
+<text x="1074" y="450" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="700" fill="#83c3fa" text-anchor="end">1,284.40</text>
+</svg>
