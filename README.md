@@ -2,6 +2,15 @@
 
 <h1 align="center">nib</h1>
 
+<p align="center">
+  <a href="https://github.com/morgunosu/nib/releases/tag/v0.6.8-beta"><img alt="Windows x64 beta 0.6.8" src="https://img.shields.io/badge/windows_x64-0.6.8_beta-87d75f?labelColor=242a27"></a>
+  <a href="https://github.com/morgunosu/nib/releases"><img alt="All release asset downloads" src="https://img.shields.io/github/downloads/morgunosu/nib/total?label=asset%20downloads&amp;color=87d75f&amp;labelColor=242a27"></a>
+  <a href="https://hits.sh/github.com/morgunosu/nib/"><img alt="README views" src="https://hits.sh/github.com/morgunosu/nib.svg?label=README%20views&amp;color=83c3fa&amp;labelColor=242a27"></a>
+  <a href="https://github.com/morgunosu/nib/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/morgunosu/nib?style=flat&amp;color=ffbd79&amp;labelColor=242a27"></a>
+  <a href="https://github.com/morgunosu/nib/actions/workflows/windows.yml"><img alt="Windows build and tests" src="https://github.com/morgunosu/nib/actions/workflows/windows.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-83c3fa?labelColor=242a27"></a>
+</p>
+
 <p align="center">A Windows tablet driver for osu! with a Rust core.<br>
 Map your tablet, tune the pen and replay the jumps you missed.</p>
 
