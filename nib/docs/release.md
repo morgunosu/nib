@@ -1,6 +1,8 @@
 # Building nib for Windows x64
 
-Use Windows x64, PowerShell 7, Python 3.10+, the .NET 10 SDK, stable Rust with rustup and the GNU Windows x64 toolchain. WinLibs POSIX UCRT supplies gcc and windres. Keep the sibling `otd` directory for the differential tests. In the extracted source tree, open PowerShell in `nib`.
+Use Windows x64, PowerShell 7, Python 3.10+, the .NET 10 SDK, stable Rust with rustup and the GNU Windows x64 toolchain. WinLibs POSIX UCRT supplies gcc and windres. Open PowerShell in `nib`.
+
+The first test build downloads a [pinned OpenTabletDriver snapshot](https://github.com/OpenTabletDriver/OpenTabletDriver/tree/7d9e03a2452c45b7c74a6f2f10fe94603ecbb0ac) and checks its SHA-256. It extracts only the two C# reference libraries and their build metadata and license into `tests/DiffTest/obj`. This revision matches the parser versions used to port the catalog. The NuGet release with the same version number has different parsers. For a standalone DiffTest run, first run `python tools/test_reference.py`. Development builds with `-NoTest` skip this dependency.
 
 ```powershell
 rustup target add x86_64-pc-windows-gnu
@@ -49,4 +51,4 @@ filter.resample         off 1000 0.5                         # hz predict [immed
 `\\.\pipe\nib-core`, one text line per message. `python tools/nibctl.py` prints the state,
 `nibctl.py debug 3` streams report rate, `nibctl.py send "save"` sends commands.
 
-Use `core\build\nib-core.exe --probe` to check for a readable HID interface without moving the pointer. To regenerate the catalog, run `python tools/gen_devices.py ../otd/OpenTabletDriver.Configurations/Configurations core/rust/catalog.in`.
+Use `core\build\nib-core.exe --probe` to check for a readable HID interface without moving the pointer. The device catalog is already in the source tree. Only maintainers refreshing it need the upstream JSON files. Run `python tools/gen_devices.py <path-to-Configurations> core/rust/catalog.in` with the directory containing the brand folders.

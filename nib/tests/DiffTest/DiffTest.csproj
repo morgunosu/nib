@@ -45,8 +45,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\otd\OpenTabletDriver.Configurations\OpenTabletDriver.Configurations.csproj" />
-    <ProjectReference Include="..\..\..\otd\OpenTabletDriver.Plugin\OpenTabletDriver.Plugin.csproj" />
+    <!-- Restored by tools/test_reference.py. Published NuGet 0.6.8.1 predates the UCLogic parser. -->
+    <ProjectReference Include="obj\ref-7d9e03a\OpenTabletDriver.Configurations\OpenTabletDriver.Configurations.csproj" />
+    <ProjectReference Include="obj\ref-7d9e03a\OpenTabletDriver.Plugin\OpenTabletDriver.Plugin.csproj" />
   </ItemGroup>
 
 </Project>

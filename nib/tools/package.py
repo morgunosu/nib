@@ -17,17 +17,14 @@ DIST = ROOT / "dist"
 def sources(path):
     patterns = [
         ".github/workflows/windows.yml", "README.md", "nib/LICENSE", "nib/README*", "nib/build.ps1", "nib/assets/nib.ico", "nib/assets/logo*",
-        "nib/docs/*.md", "nib/docs/screenshots/*.png",
+        "nib/docs/*.md", "nib/docs/LGPL-3.0.txt", "nib/docs/screenshots/*.png", "nib/docs/plots/*.svg",
         "nib/core/Cargo.toml", "nib/core/Cargo.lock", "nib/core/build.rs", "nib/core/build.ps1",
         "nib/core/nib-core.rc", "nib/core/rust/*.rs", "nib/core/rust/catalog.in",
         "nib/tools/*.py", "nib/ui/**/*.cs", "nib/ui/*.axaml", "nib/ui/*.csproj",
         "nib/ui/Assets/*.ttf", "nib/ui/Assets/DejaVu-LICENSE", "nib/tests/DiffTest/*.cs",
         "nib/tests/DiffTest/*.csproj", "nib/tests/DiffTest/upstream/*", "nib/tests/DiffTest/data/*.bin",
-        "nib/tests/DiffTest/data/*.lzma", "otd/Directory.Build.props", "otd/README.md", "otd/LICENSE",
-        "otd/global.json", "otd/nuget.config", "otd/OpenTabletDriver.Configurations/Configurations/**/*.json"
+        "nib/tests/DiffTest/data/*.lzma",
     ]
-    for project in ("OpenTabletDriver.Plugin", "OpenTabletDriver.Configurations"):
-        patterns.extend([f"otd/{project}/**/*.cs", f"otd/{project}/*.csproj"])
     with ZipFile(path, "w", ZIP_DEFLATED, compresslevel=9) as z:
         for p in sorted({file for pattern in patterns for file in ROOT.glob(pattern)}):
             rel = p.relative_to(ROOT)
@@ -42,7 +39,9 @@ def check_sources(path):
         files = set(z.namelist())
         required = {"README.md", "nib/README.md", "nib/README.txt", "nib/core/Cargo.lock",
                     "nib/ui/Nib.csproj", "nib/tools/smoke.py", "nib/tests/DiffTest/ReviewTests.cs",
-                    "nib/core/rust/catalog.in", "nib/docs/benchmarks.md", ".github/workflows/windows.yml"}
+                    "nib/core/rust/catalog.in", "nib/docs/benchmarks.md", "nib/docs/LGPL-3.0.txt", ".github/workflows/windows.yml"}
+        if any(name.lower().startswith("otd/") for name in files):
+            raise ValueError("The test reference driver must stay outside the source package")
         if missing := required - files:
             raise ValueError(f"Missing source files: {sorted(missing)}")
         version = ET.fromstring(z.read("nib/ui/Nib.csproj")).findtext(".//Version")
@@ -69,7 +68,7 @@ def notices():
               "Devocub (GPL-3.0-only)  https://github.com/OpenTabletDriver/TabletDriverFilters",
               "RadialFollowCore by AbstractQbit (MPL-2.0)  https://mozilla.org/MPL/2.0/\n"
               "Source and changes in nib/core/rust/radial_follow.rs, reference in nib/tests/DiffTest/upstream.",
-              (ROOT / "otd/LICENSE").read_text("utf-8-sig"),
+              (NIB / "docs/LGPL-3.0.txt").read_text("utf-8-sig"),
               (NIB / "ui/Assets/DejaVu-LICENSE").read_text("utf-8-sig")]
     import subprocess
     metadata = json.loads(subprocess.check_output(

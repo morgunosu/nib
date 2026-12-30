@@ -32,6 +32,8 @@ if ($LASTEXITCODE) { throw 'core build failed' }
 if (-not (Test-Path core/build/nib-core.exe)) { throw 'core/build/nib-core.exe missing' }
 
 if (-not $NoTest) {
+    python tools/test_reference.py
+    if ($LASTEXITCODE) { throw 'could not restore the differential test reference' }
     dotnet build tests/DiffTest -c Release -m:1
     if ($LASTEXITCODE) { throw 'could not build differential tests' }
     dotnet run -c Release --no-build --project tests/DiffTest -- (Resolve-Path core/build/nibtest.exe)
