@@ -1,0 +1,38 @@
+name: windows
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gcc
+          location: D:\
+      - shell: pwsh
+        run: |
+          $env:PATH = "D:\msys64\ucrt64\bin;$env:PATH"
+          rustup target add x86_64-pc-windows-gnu
+          ./nib/build.ps1 -Package
+      - name: Measure the simulated reader
+        shell: pwsh
+        run: |
+          $env:PATH = "D:\msys64\ucrt64\bin;$env:PATH"
+          cargo test --release --locked --target x86_64-pc-windows-gnu --manifest-path nib/core/Cargo.toml --lib synthetic:: -- --ignored --test-threads=1 --nocapture
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nib-win-x64
+          if-no-files-found: error
+          path: |
+            dist/nib.zip
+            dist/nib.zip.sha256

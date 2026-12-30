@@ -6,3 +6,5 @@ dist/
 .vs/
 *.user
 __pycache__/
+nib/core/build/
+nib/core/target/

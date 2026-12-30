@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- differential tests: nib core's Rust parsers/mapper/filters vs OpenTabletDriver's own code and the original
+       filter plugins (upstream/, GPL-3.0 and MPL-2.0), fed identical random input -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <DisableFody>true</DisableFody>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>CA1822;CA1859</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Realm" Version="20.1.0" />
+    <!-- the ui's Fitts' law math, tested without the ui -->
+    <Compile Include="..\..\ui\Fitts.cs" Link="Fitts.cs" />
+    <Compile Include="..\..\ui\Snap.cs" Link="Snap.cs" />
+    <!-- the lab's aim analysis, beatmaps (slider curves, a whole map as osu! plays it), replays and their lzma -->
+    <Compile Include="..\..\ui\Tuning.cs" Link="Tuning.cs" />
+    <Compile Include="..\..\ui\Aim.cs" Link="Aim.cs" />
+    <Compile Include="..\..\ui\Osu.cs" Link="Osu.cs" />
+    <Compile Include="..\..\ui\Play.cs" Link="Play.cs" />
+    <Compile Include="..\..\ui\PlayJudge.cs" Link="PlayJudge.cs" />
+    <Compile Include="..\..\ui\Lzma.cs" Link="Lzma.cs" />
+    <Compile Include="..\..\ui\Lazer.cs" Link="Lazer.cs" />
+    <Compile Include="..\..\ui\Replays.cs" Link="Replays.cs" />
+    <!-- the stats page's numbers: plays.tsv, the profile journal, form / days / sessions / setups -->
+    <Compile Include="..\..\ui\MapReview.cs" Link="MapReview.cs" />
+    <Compile Include="..\..\ui\Stats.cs" Link="Stats.cs" />
+    <Compile Include="..\..\ui\StatsStore.cs" Link="StatsStore.cs" />
+    <Compile Include="..\..\ui\ProfileJournal.cs" Link="ProfileJournal.cs" />
+    <Compile Include="..\..\ui\PlayIndex.cs" Link="PlayIndex.cs" />
+    <!-- the osu! api: json, the client against a made-up server, the sync, the secret store -->
+    <Compile Include="..\..\ui\OsuApi.cs" Link="OsuApi.cs" />
+    <None Include="data\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- the ui profile model, to check its text against the core parser (KeyNames needs Avalonia.Input) -->
+    <Compile Include="..\..\ui\Model.cs" Link="Model.cs" />
+    <Compile Include="..\..\ui\ReportArchive.cs" Link="ReportArchive.cs" />
+    <Compile Include="..\..\ui\KeyNames.cs" Link="KeyNames.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\otd\OpenTabletDriver.Configurations\OpenTabletDriver.Configurations.csproj" />
+    <ProjectReference Include="..\..\..\otd\OpenTabletDriver.Plugin\OpenTabletDriver.Plugin.csproj" />
+  </ItemGroup>
+
+</Project>
