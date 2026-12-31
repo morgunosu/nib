@@ -1,0 +1,16 @@
+{
+  "stable": {
+    "tag": "v0.6.7",
+    "page": "https://github.com/morgunosu/nib/releases/tag/v0.6.7",
+    "date": "2026-12-27",
+    "download": "https://github.com/morgunosu/nib/releases/download/v0.6.7/nib-0.6.7-5b-win-x64.zip",
+    "bytes": 46990504
+  },
+  "beta": {
+    "tag": "v0.6.8-beta",
+    "page": "https://github.com/morgunosu/nib/releases/tag/v0.6.8-beta",
+    "date": "2026-12-30",
+    "download": "https://github.com/morgunosu/nib/releases/download/v0.6.8-beta/nib-0.6.8-beta-win-x64.zip",
+    "bytes": 47381975
+  }
+}
