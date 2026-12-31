@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>nib — драйвер для графических планшетов в osu!</title>
+  <meta name="description" content="Бесплатный драйвер для osu! под Windows x64. Настройка области планшета, фильтры пера и разбор реплеев. Скачай nib и проверь свою модель.">
+  <meta name="theme-color" content="#080a09">
+  <meta property="og:title" content="nib — tablet driver for osu!">
+  <meta property="og:description" content="Windows x64 · Настройка области, фильтры пера и разбор реплеев.">
+  <meta property="og:image" content="https://morgunosu.github.io/nib/assets/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:url" content="https://morgunosu.github.io/nib/">
+  <link rel="icon" href="assets/logo-128.png">
+  <link rel="preload" href="assets/DejaVuSansMono.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="tablets.js"></script>
+  <script defer src="main.js"></script>
+  <script defer src="tablet.js"></script>
+</head>
+<body id="top">
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-8-8 8 8-8 8"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <a href="#top" class="brand"><img src="assets/nib.svg" alt="nib" width="42" height="30"></a>
+      <nav aria-label="Навигация" data-label="Main">
+        <a href="#features" data-en="features">возможности</a>
+        <a href="#devices" data-en="tablets">планшеты</a>
+        <a href="#setup" data-en="setup">установка</a>
+        <a href="#faq">faq</a>
+      </nav>
+      <div class="lang"><a href="?lang=ru" lang="ru" aria-current="true">ru</a><span>/</span><a href="?lang=en" lang="en">en</a></div>
+      <a href="https://github.com/morgunosu/nib" class="github">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.24c-3.34.73-4.04-1.41-4.04-1.41-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5.99.11-.77.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.17 0 0 1.01-.32 3.3 1.23a11.56 11.56 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.65.24 2.87.12 3.17a4.63 4.63 0 0 1 1.23 3.22c0 4.61-2.81 5.62-5.49 5.92.43.37.82 1.1.82 2.22v3.3c0 .32.22.69.83.58A12 12 0 0 0 12 .3Z"/></svg>github
+      </a>
+    </div>
+  </header>
+  <main>
+    <section class="wrap hero">
+      <div class="intro">
+        <h1><img src="assets/nib.svg" alt="nib" width="168" height="120"> <span data-en="tablet driver for osu!">драйвер для osu!</span></h1>
+        <p data-en="Set your tablet area, filter out pen jitter and review your misses in replays.">Настрой область планшета, убери дрожание пера и разбери промахи по реплеям.</p>
+        <div class="actions">
+          <a class="download" href="https://github.com/morgunosu/nib/releases/download/v0.6.7/nib-0.6.7-5b-win-x64.zip">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg>
+            <span data-en="download for windows">скачать для windows</span>
+          </a>
+          <a class="versions" href="https://github.com/morgunosu/nib/releases"><span data-en="releases">все версии</span> <svg aria-hidden="true"><use href="#external"/></svg></a>
+        </div>
+        <div class="builds"><a href="https://github.com/morgunosu/nib/releases/tag/v0.6.7">v0.6.7</a> · x64 · zip <span>/</span> <a href="https://github.com/morgunosu/nib/releases/tag/v0.6.8-beta">v0.6.8 beta</a></div>
+      </div>
+      <div class="illustration">
+        <canvas id="tablet" width="348" height="246" aria-label="Проведи курсором по планшету" data-label="Move your pointer over the tablet" role="img"></canvas>
+        <span class="position" aria-hidden="true"></span>
+      </div>
+    </section>
+    <section class="band" id="features">
+      <div class="wrap split">
+        <div>
+          <h2 data-en="inside nib">внутри nib</h2>
+          <div class="modes">
+            <button aria-pressed="true" data-shot="area">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8m0 16H8M4 8v8M20 8v8M2 2h5v5H2zM17 2h5v5h-5zM2 17h5v5H2zM17 17h5v5h-5z"/></svg>
+              <span data-en="area">область</span><svg aria-hidden="true"><use href="#arrow"/></svg>
+            </button>
+            <p data-en="See where your pen travels while you play. Use the heatmap to preview a new position and angle before you save.">Тепловая карта покажет, где движется перо во время игры. По ней можно подобрать положение и поворот области до сохранения.</p>
+            <button aria-pressed="false" data-shot="filters">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h5m5 0h10M2 18h11m5 0h4M7 3h5v6H7zM13 15h5v6h-5z"/></svg>
+              <span data-en="filters">фильтры</span><svg aria-hidden="true"><use href="#arrow"/></svg>
+            </button>
+            <p data-en="Quiet learns your pen’s noise level. Record four seconds of movement in lab and compare the raw and filtered paths.">Фильтр quiet измеряет шум пера. Запиши четыре секунды движения в lab и сравни траекторию до и после фильтра.</p>
+            <button aria-pressed="false" data-shot="progress">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v19h19M6 15l5-6 4 3 7-9"/></svg>
+              <span data-en="stats">статистика</span><svg aria-hidden="true"><use href="#arrow"/></svg>
+            </button>
+            <p data-en="Compare your last seven playing days with the previous seven. Open a score to see where you may have missed and practise that section.">Сравни последние семь игровых дней с предыдущими. Открой реплей, найди вероятное место промаха и потренируй этот отрезок.</p>
+          </div>
+        </div>
+        <figure>
+          <a id="preview" href="assets/area.png" aria-label="Увеличить скриншот" data-label="Enlarge screenshot">
+            <img width="1120" height="840" src="assets/area.png" alt="nib / area">
+          </a>
+          <figcaption><span data-en="0.6.8 beta with sample data">0.6.8 beta на тестовых данных</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10V3h7m4 0h7v7M3 14v7h7m4 0h7v-7"/></svg></figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="wrap split" id="devices">
+      <div>
+        <h2 data-en="tablets">планшеты</h2>
+        <p data-en="364 configurations from OpenTabletDriver. We tested nib on a Wacom CTL-472. Other models may have untested buttons or features.">В каталоге 364 конфигурации из OpenTabletDriver. Мы проверили nib на Wacom CTL-472. У других моделей часть функций может не работать.</p>
+        <a class="more" href="https://github.com/morgunosu/nib#supported-tablets"><span data-en="full catalog">весь каталог</span><svg aria-hidden="true"><use href="#external"/></svg></a>
+      </div>
+      <div class="lookup">
+        <label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg>
+          <input type="search" id="search" placeholder="модель или бренд" aria-label="Поиск планшета" data-label="Find a tablet" autocomplete="off"></label>
+        <div id="results" aria-live="polite"></div>
+      </div>
+    </section>
+    <section class="band" id="setup">
+      <div class="wrap split">
+        <div>
+          <h2 data-en="first run">первый запуск</h2>
+          <a class="more" id="guide" href="https://github.com/morgunosu/nib/blob/main/nib/README.txt"><span data-en="driver guide">руководство</span><svg aria-hidden="true"><use href="#external"/></svg></a>
+        </div>
+        <ol>
+          <li data-en="Extract the ZIP to a separate folder. Quit other tablet drivers, then start nib.exe. The build is unsigned.">Распакуй zip в отдельную папку. Закрой другие драйверы планшета и запусти nib.exe. У сборки нет цифровой подписи.</li>
+          <li data-en="Open area, choose your monitor and set the width and height of your tablet area in millimetres.">В разделе area выбери монитор и задай ширину и высоту рабочей области в миллиметрах.</li>
+          <li data-en="For direct output, select filters → minimum latency. Press Ctrl+S to save.">Для прямого ввода выбери filters → minimum latency. Нажми Ctrl+S, чтобы сохранить настройки.</li>
+          <li data-en="Move the pen and check for reports in debug. Close the window to play. nib will stay in the system tray.">Подвигай пером и проверь в debug, что планшет отправляет данные. Закрой окно и запускай игру. nib останется в трее.</li>
+        </ol>
+      </div>
+    </section>
+    <section class="wrap split" id="faq">
+      <div>
+        <h2 data-en="faq">частые вопросы</h2>
+        <a class="more" href="https://github.com/morgunosu/nib/issues"><span data-en="report an issue">сообщить о проблеме</span><svg aria-hidden="true"><use href="#external"/></svg></a>
+      </div>
+      <div>
+        <details>
+          <summary data-en="Which version should I download?">какую версию скачать?</summary>
+          <p data-en="Start with stable 0.6.7. To try the Rust core, download 0.6.8 beta from releases. Back up %APPDATA%\nib first. Both builds share settings and history.">Для начала подойдёт стабильная 0.6.7. Чтобы попробовать ядро на Rust, выбери 0.6.8 beta в списке версий. Сначала сделай копию %APPDATA%\nib. Обе сборки используют одни настройки и историю.</p>
+        </details>
+        <details>
+          <summary data-en="Do I need OpenTabletDriver?">нужен ли OpenTabletDriver?</summary>
+          <p data-en="No. nib reads the tablet directly. Quit OpenTabletDriver and any vendor driver before starting nib.">Нет. nib сам читает данные планшета. Перед запуском закрой OpenTabletDriver и фирменный драйвер производителя.</p>
+        </details>
+        <details>
+          <summary data-en="Will 1000 Hz output speed up my tablet?">станет ли планшет быстрее при выводе 1000 Гц?</summary>
+          <p data-en="The tablet still sends reports at its own rate. Resample fills gaps between them. Check debug to compare tablet reports and cursor moves per second.">Частота отчётов планшета останется прежней. Resample заполняет промежутки между ними. В debug можно сравнить число отчётов и перемещений курсора за секунду.</p>
+        </details>
+        <details>
+          <summary data-en="How do I stop the driver?">как полностью выключить драйвер?</summary>
+          <p data-en="Right-click the nib icon in the system tray and choose close all. This stops the window and the driver core.">Нажми правой кнопкой на значок nib в трее и выбери close all. Закроются и окно, и ядро драйвера.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a href="#top" class="brand"><img src="assets/nib.svg" alt="nib" width="28" height="20"></a>
+      <a href="https://github.com/morgunosu">morgun</a>
+      <a href="https://github.com/morgunosu/nib#credits" data-en="credits">авторы</a>
+      <a href="https://github.com/morgunosu/nib/blob/main/nib/LICENSE">GPL-3.0</a>
+    </div>
+  </footer>
+  <dialog aria-label="Скриншот nib" data-label="nib screenshot">
+    <form method="dialog"><button aria-label="Закрыть" data-label="Close" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 16 16M4 20 20 4"/></svg></button></form>
+    <div class="zoom"><img alt=""></div>
+  </dialog>
+</body>
+</html>
