@@ -1,0 +1,69 @@
+name: Update website downloads
+on:
+  release:
+    types: [published, edited, released, deleted, unpublished]
+  workflow_dispatch:
+  # Also pick up archives uploaded separately after publishing a tag.
+  schedule:
+    - cron: '37 */6 * * *'
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: website-downloads
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'morgunosu/nib'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          persist-credentials: true
+      - name: Resolve the published Windows builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/morgunosu/nib/releases/latest > "$RUNNER_TEMP/stable.json"
+          gh api --paginate --slurp 'repos/morgunosu/nib/releases?per_page=100' > "$RUNNER_TEMP/list.json"
+          python3 -I - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          temp = Path(os.environ['RUNNER_TEMP'])
+          stable = json.loads((temp / 'stable.json').read_text())
+          releases = [r for page in json.loads((temp / 'list.json').read_text()) for r in page
+                      if not r['draft'] and r['published_at']]
+          beta = max((r for r in releases if r['prerelease']), key=lambda r:r['published_at'], default=None)
+          if stable['draft'] or stable['prerelease'] or not any(r['id']==stable['id'] for r in releases):
+              raise ValueError('Could not verify latest stable release')
+          def build(r):
+              if not r:
+                  return None
+              files = [a for a in r['assets'] if a['state']=='uploaded' and a['size']>0
+                       and re.fullmatch(r'nib[-.0-9a-z_]*(?:win|windows)[-_]x64\.zip',a['name'],re.I)]
+              asset = files[0] if len(files)==1 else None
+              return dict(tag=r['tag_name'], page=r['html_url'], date=r['published_at'][:10],
+                          download=asset['browser_download_url'] if asset else None,
+                          bytes=asset['size'] if asset else None)
+          data = dict(stable=build(stable), beta=build(beta))
+          Path('releases.json').write_text(json.dumps(data,indent=2)+'\n')
+          PY
+      - name: Publish changed links and request a Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- releases.json
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Sync website downloads with GitHub Releases'
+            git push origin HEAD:gh-pages
+          elif [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] && [ "$(gh api repos/morgunosu/nib/pages/builds/latest --jq '.commit')" = "$(git rev-parse HEAD)" ]; then
+            exit 0
+          fi
+          gh api -X POST repos/morgunosu/nib/pages/builds
