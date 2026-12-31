@@ -14,9 +14,11 @@
   <link rel="canonical" href="https://morgun.me/nib/">
   <link rel="icon" href="assets/logo-128.png">
   <link rel="preload" href="assets/DejaVuSansMono.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="style.css">
-  <script defer src="tablets.js"></script>
-  <script defer src="main.js"></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script defer src="tablets.js?v=2"></script>
+  <script defer src="main.js?v=2"></script>
+  <script defer src="tour.js"></script>
+  <script defer src="catalog.js"></script>
   <script defer src="tablet.js"></script>
 </head>
 <body id="top">
@@ -28,9 +30,10 @@
     <div class="wrap bar">
       <a href="#top" class="brand"><img src="assets/nib.svg" alt="nib" width="42" height="30"></a>
       <nav aria-label="Навигация" data-label="Main">
-        <a href="#features" data-en="features">возможности</a>
+        <a href="#features" data-en="demo">демо</a>
         <a href="#devices" data-en="tablets">планшеты</a>
         <a href="#setup" data-en="setup">установка</a>
+        <a href="#docs" data-en="guide">справка</a>
         <a href="#faq">faq</a>
       </nav>
       <div class="lang"><a href="?lang=ru" lang="ru" aria-current="true">ru</a><span>/</span><a href="?lang=en" lang="en">en</a></div>
@@ -45,13 +48,16 @@
         <h1><img src="assets/nib.svg" alt="nib" width="168" height="120"> <span data-en="tablet driver for osu!">драйвер для osu!</span></h1>
         <p data-en="Set your tablet area, filter out pen jitter and review your misses in replays.">Настрой область планшета, убери дрожание пера и разбери промахи по реплеям.</p>
         <div class="actions">
-          <a class="download" href="https://github.com/morgunosu/nib/releases/download/v0.6.7/nib-0.6.7-5b-win-x64.zip">
+          <a class="download" href="https://github.com/morgunosu/nib/releases/latest">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg>
             <span data-en="download for windows">скачать для windows</span>
           </a>
           <a class="versions" href="https://github.com/morgunosu/nib/releases"><span data-en="releases">все версии</span> <svg aria-hidden="true"><use href="#external"/></svg></a>
         </div>
-        <div class="builds"><a href="https://github.com/morgunosu/nib/releases/tag/v0.6.7">v0.6.7</a> · x64 · zip <span>/</span> <a href="https://github.com/morgunosu/nib/releases/tag/v0.6.8-beta">v0.6.8 beta</a></div>
+        <div class="builds">
+          <a id="stable" href="https://github.com/morgunosu/nib/releases/latest" data-en="stable release">стабильная</a> · x64
+          <span>/</span> <a id="beta" href="https://github.com/morgunosu/nib/releases">beta</a>
+        </div>
       </div>
       <div class="illustration">
         <canvas id="tablet" width="348" height="246" aria-label="Проведи курсором по планшету" data-label="Move your pointer over the tablet" role="img"></canvas>
@@ -62,42 +68,39 @@
       <div class="wrap split">
         <div>
           <h2 data-en="inside nib">внутри nib</h2>
-          <div class="modes">
-            <button aria-pressed="true" data-shot="area">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8m0 16H8M4 8v8M20 8v8M2 2h5v5H2zM17 2h5v5h-5zM2 17h5v5H2zM17 17h5v5h-5z"/></svg>
-              <span data-en="area">область</span><svg aria-hidden="true"><use href="#arrow"/></svg>
-            </button>
-            <p data-en="See where your pen travels while you play. Use the heatmap to preview a new position and angle before you save.">Тепловая карта покажет, где движется перо во время игры. По ней можно подобрать положение и поворот области до сохранения.</p>
-            <button aria-pressed="false" data-shot="filters">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h5m5 0h10M2 18h11m5 0h4M7 3h5v6H7zM13 15h5v6h-5z"/></svg>
-              <span data-en="filters">фильтры</span><svg aria-hidden="true"><use href="#arrow"/></svg>
-            </button>
-            <p data-en="Quiet learns your pen’s noise level. Record four seconds of movement in lab and compare the raw and filtered paths.">Фильтр quiet измеряет шум пера. Запиши четыре секунды движения в lab и сравни траекторию до и после фильтра.</p>
-            <button aria-pressed="false" data-shot="progress">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v19h19M6 15l5-6 4 3 7-9"/></svg>
-              <span data-en="stats">статистика</span><svg aria-hidden="true"><use href="#arrow"/></svg>
-            </button>
-            <p data-en="Compare your last seven playing days with the previous seven. Open a score to see where you may have missed and practise that section.">Сравни последние семь игровых дней с предыдущими. Открой реплей, найди вероятное место промаха и потренируй этот отрезок.</p>
-          </div>
+          <div class="modes"></div>
+          <p class="sample" data-en="nib 0.6.9 test build with simulated data. Your release may look different.">Тестовая сборка nib 0.6.9. Данные смоделированы. В твоей версии интерфейс может отличаться.</p>
         </div>
         <figure>
+          <div class="transport">
+            <button id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l14-9Z"/></svg><span data-en="play demo">запустить демо</span></button>
+            <button id="back" aria-label="Предыдущий кадр" data-label="Previous frame"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+            <span id="counter"></span>
+            <button id="next" aria-label="Следующий кадр" data-label="Next frame"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+            <button id="expand" aria-label="Увеличить" data-label="Enlarge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10V3h7m4 0h7v7M3 14v7h7m4 0h7v-7"/></svg></button>
+          </div>
           <a id="preview" href="assets/area.png" aria-label="Увеличить скриншот" data-label="Enlarge screenshot">
             <img width="1120" height="840" src="assets/area.png" alt="nib / area">
+            <span id="pointer" hidden><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M1 1v23l6-5 4 9 5-2-4-9h9Z"/></svg></span>
           </a>
-          <figcaption><span data-en="0.6.8 beta with sample data">0.6.8 beta на тестовых данных</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10V3h7m4 0h7v7M3 14v7h7m4 0h7v-7"/></svg></figcaption>
+          <input type="range" id="seek" min="1" value="1" aria-label="Кадр демонстрации" data-label="Demo frame">
+          <figcaption id="caption" aria-live="polite"></figcaption>
         </figure>
       </div>
     </section>
     <section class="wrap split" id="devices">
       <div>
         <h2 data-en="tablets">планшеты</h2>
-        <p data-en="364 configurations from OpenTabletDriver. We tested nib on a Wacom CTL-472. Other models may have untested buttons or features.">В каталоге 364 конфигурации из OpenTabletDriver. Мы проверили nib на Wacom CTL-472. У других моделей часть функций может не работать.</p>
-        <a class="more" href="https://github.com/morgunosu/nib#supported-tablets"><span data-en="full catalog">весь каталог</span><svg aria-hidden="true"><use href="#external"/></svg></a>
+        <p data-en="Search 364 configurations by name or USB ID. Choose a model to see the pen, button and connection details.">Найди планшет среди 364 конфигураций по названию или USB ID. Выбери модель, чтобы увидеть параметры пера, кнопок и подключения.</p>
+        <button class="more" id="all" data-en="show all models">все модели</button>
+        <p class="sample" data-en="Based on OpenTabletDriver data. A matching entry means nib has a parser for the model. Hardware tests cover the Wacom CTL-472.">Данные из OpenTabletDriver. Для моделей из списка в nib есть парсер. На реальном устройстве проверяли Wacom CTL-472.</p>
       </div>
       <div class="lookup">
         <label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg>
-          <input type="search" id="search" placeholder="модель или бренд" aria-label="Поиск планшета" data-label="Find a tablet" autocomplete="off"></label>
-        <div id="results" aria-live="polite"></div>
+          <input type="search" id="search" placeholder="модель или USB ID" aria-label="Поиск планшета" data-label="Find a tablet" autocomplete="off"></label>
+        <p id="matches" role="status"></p>
+        <div id="results"></div>
+        <article id="device" hidden></article>
       </div>
     </section>
     <section class="band" id="setup">
@@ -106,15 +109,27 @@
           <h2 data-en="first run">первый запуск</h2>
           <a class="more" id="guide" href="https://github.com/morgunosu/nib/blob/main/nib/README.txt"><span data-en="driver guide">руководство</span><svg aria-hidden="true"><use href="#external"/></svg></a>
         </div>
+        <div>
+        <div id="downloads"></div>
         <ol>
           <li data-en="Extract the ZIP to a separate folder. Quit other tablet drivers, then start nib.exe. The build is unsigned.">Распакуй zip в отдельную папку. Закрой другие драйверы планшета и запусти nib.exe. У сборки нет цифровой подписи.</li>
           <li data-en="Open area, choose your monitor and set the width and height of your tablet area in millimetres.">В разделе area выбери монитор и задай ширину и высоту рабочей области в миллиметрах.</li>
           <li data-en="For direct output, select filters → minimum latency. Press Ctrl+S to save.">Для прямого ввода выбери filters → minimum latency. Нажми Ctrl+S, чтобы сохранить настройки.</li>
           <li data-en="Move the pen and check for reports in debug. Close the window to play. nib will stay in the system tray.">Подвигай пером и проверь в debug, что планшет отправляет данные. Закрой окно и запускай игру. nib останется в трее.</li>
         </ol>
+        </div>
       </div>
     </section>
-    <section class="wrap split" id="faq">
+    <section class="wrap split" id="docs">
+      <div>
+        <h2 data-en="driver guide">справка</h2>
+        <p data-en="nib is an open-source Windows tablet driver for osu!. The core reads pen reports and moves the cursor even when the settings window is in the tray.">nib — драйвер графических планшетов для osu! под Windows с открытым исходным кодом. Ядро читает отчёты пера и двигает курсор, даже когда окно настроек свёрнуто в трей.</p>
+        <a class="more" href="https://github.com/morgunosu/nib/blob/main/nib/docs/benchmarks.md"><span data-en="benchmarks">замеры скорости</span><svg aria-hidden="true"><use href="#external"/></svg></a>
+        <a class="more" href="https://github.com/morgunosu/nib/blob/main/nib/docs/release.md"><span data-en="build from source">сборка из исходников</span><svg aria-hidden="true"><use href="#external"/></svg></a>
+      </div>
+      <div id="topics"></div>
+    </section>
+    <section class="band" id="faq"><div class="wrap split">
       <div>
         <h2 data-en="faq">частые вопросы</h2>
         <a class="more" href="https://github.com/morgunosu/nib/issues"><span data-en="report an issue">сообщить о проблеме</span><svg aria-hidden="true"><use href="#external"/></svg></a>
@@ -122,7 +137,7 @@
       <div>
         <details>
           <summary data-en="Which version should I download?">какую версию скачать?</summary>
-          <p data-en="Start with stable 0.6.7. To try the Rust core, download 0.6.8 beta from releases. Back up %APPDATA%\nib first. Both builds share settings and history.">Для начала подойдёт стабильная 0.6.7. Чтобы попробовать ядро на Rust, выбери 0.6.8 beta в списке версий. Сначала сделай копию %APPDATA%\nib. Обе сборки используют одни настройки и историю.</p>
+          <p data-en="Start with the stable Windows build. To test a beta, back up %APPDATA%\nib, choose close all in the tray and extract the beta into a separate folder. Both builds share settings and history.">Начни со стабильной версии для Windows. Перед тестом беты сделай копию %APPDATA%\nib, выбери close all в трее и распакуй бету в отдельную папку. Обе версии используют одни настройки и историю.</p>
         </details>
         <details>
           <summary data-en="Do I need OpenTabletDriver?">нужен ли OpenTabletDriver?</summary>
@@ -133,11 +148,23 @@
           <p data-en="The tablet still sends reports at its own rate. Resample fills gaps between them. Check debug to compare tablet reports and cursor moves per second.">Частота отчётов планшета останется прежней. Resample заполняет промежутки между ними. В debug можно сравнить число отчётов и перемещений курсора за секунду.</p>
         </details>
         <details>
+          <summary data-en="My tablet is missing. What should I check?">планшет не определяется. что проверить?</summary>
+          <p data-en="Close other tablet drivers, reconnect the cable and click detect. In Windows Device Manager, find the hardware IDs under Properties → Details. Search for the VID and PID in the tablet list. Share the model and IDs in an issue if no entry matches.">Закрой другие драйверы, переподключи кабель и нажми detect. В диспетчере устройств Windows открой свойства планшета → сведения → ИД оборудования. Вставь VID и PID в поиск по каталогу. Если совпадений нет, приложи модель и оба кода к обращению на GitHub.</p>
+        </details>
+        <details>
+          <summary data-en="The cursor moves on the desktop but freezes in osu!.">курсор двигается в Windows, но замирает в osu!</summary>
+          <p data-en="In osu!stable turn off raw input. Run the game and nib with the same permissions. If you changed cursor output, switch back to SendInput. Check the cursor moves counter in debug.">В osu!stable отключи raw input. Запусти игру и nib с одинаковыми правами. Если менял способ вывода, верни SendInput. В debug проверь счётчик перемещений курсора.</p>
+        </details>
+        <details>
+          <summary data-en="Where are the logs?">где найти журнал и как сообщить об ошибке?</summary>
+          <p data-en="Reproduce the issue and open log → save diagnostics. The core log is in %LOCALAPPDATA%\nib\core.log. Review the archive for private details before attaching it to an issue.">Повтори ошибку и выбери log → save diagnostics. Журнал ядра хранится в %LOCALAPPDATA%\nib\core.log. Перед отправкой проверь содержимое архива на личные данные.</p>
+        </details>
+        <details>
           <summary data-en="How do I stop the driver?">как полностью выключить драйвер?</summary>
           <p data-en="Right-click the nib icon in the system tray and choose close all. This stops the window and the driver core.">Нажми правой кнопкой на значок nib в трее и выбери close all. Закроются и окно, и ядро драйвера.</p>
         </details>
       </div>
-    </section>
+    </div></section>
   </main>
   <footer>
     <div class="wrap">
@@ -150,6 +177,7 @@
   <dialog aria-label="Скриншот nib" data-label="nib screenshot">
     <form method="dialog"><button aria-label="Закрыть" data-label="Close" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 16 16M4 20 20 4"/></svg></button></form>
     <div class="zoom"><img alt=""></div>
+    <div class="zoom-nav"><button aria-label="Назад" data-label="Back"><svg aria-hidden="true"><use href="#arrow"/></svg></button><span></span><button aria-label="Вперёд" data-label="Next"><svg aria-hidden="true"><use href="#arrow"/></svg></button></div>
   </dialog>
 </body>
 </html>
